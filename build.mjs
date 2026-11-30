@@ -2,6 +2,7 @@
 // Chạy: npm install && npm run build
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -22,5 +23,22 @@ const html = read("src/app.html")
   .replace("/*@CSS@*/", () => css.trim())
   .replace("/*@JS@*/", () => `\n${js}\n  `);
 
-writeFileSync(join(root, "index.html"), html);
-console.log(`index.html: ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB (CSS ${(Buffer.byteLength(css) / 1024).toFixed(1)} KB)`);
+// Content-Security-Policy: chỉ cho chạy đúng script nội tuyến này (theo mã băm) + thư viện Excel.
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+if (inlineScripts.length !== 1) throw new Error(`Cần đúng 1 script nội tuyến, đang có ${inlineScripts.length}`);
+const scriptHash = createHash("sha256").update(inlineScripts[0], "utf8").digest("base64");
+const csp = [
+  "default-src 'self'",
+  `script-src 'sha256-${scriptHash}' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
+  "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
+  "img-src 'self' data: https://img.vietqr.io",
+  "connect-src https://script.google.com https://script.googleusercontent.com",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+const output = html.replace("<!--@CSP@-->", () => `<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+
+writeFileSync(join(root, "index.html"), output);
+console.log(`index.html: ${(Buffer.byteLength(output) / 1024).toFixed(1)} KB (CSS ${(Buffer.byteLength(css) / 1024).toFixed(1)} KB)`);

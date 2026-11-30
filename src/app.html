@@ -2,6 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
+  <!--@CSP@-->
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kim Flora · Quản lý & Kế hoạch kinh doanh</title>
   <meta name="description" content="Kim Flora – quản lý kho sỉ lẻ, tính giá mẫu hoa, đơn hàng, sổ quỹ, kế hoạch và cẩm nang tài chính.">
@@ -18,7 +20,7 @@
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 
   <style>/*@CSS@*/</style>
 </head>
@@ -37,22 +39,22 @@
         <p class="text-xs text-slate-500">Phần mềm quản trị nội bộ của <strong>Kim Flora</strong></p>
       </div>
       <div class="space-y-2">
-        <label for="app_security_key" class="sr-only">Mã PIN</label>
-        <input type="password" id="app_security_key" inputmode="numeric" placeholder="Nhập mã PIN…" class="w-full border-2 border-slate-200 focus:border-emerald-600 rounded-2xl p-3 text-center text-sm font-black tracking-[0.4em] bg-slate-50 outline-none transition" required>
-        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition shadow-lg shadow-emerald-700/25 flex items-center justify-center gap-2">
+        <label for="app_security_key" class="sr-only">Mật khẩu</label>
+        <input type="password" id="app_security_key" autocomplete="current-password" maxlength="64" placeholder="Nhập mật khẩu…" class="w-full border-2 border-slate-200 focus:border-emerald-600 rounded-2xl p-3 text-center text-sm font-black tracking-[0.25em] bg-slate-50 outline-none transition" required>
+        <button type="submit" id="authSubmit" class="w-full bg-emerald-700 disabled:opacity-60 hover:bg-emerald-600 text-white py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition shadow-lg shadow-emerald-700/25 flex items-center justify-center gap-2">
           <i class="fa-solid fa-key" aria-hidden="true"></i> Mở khóa
         </button>
         <p id="authErrorMsg" class="text-[11px] font-bold text-rose-600" role="alert" hidden></p>
       </div>
       <p class="text-[11px] text-slate-500 text-left bg-slate-50 rounded-2xl p-3 border border-slate-100 leading-relaxed">
         <i class="fa-solid fa-shield-halved text-emerald-600" aria-hidden="true"></i>
-        Dữ liệu lưu trên thiết bị và tự đồng bộ về Google Sheets. Mã PIN chỉ khóa nhanh giao diện trên máy này.
+        Dữ liệu lưu trên thiết bị và đồng bộ về Google Sheets bằng mã truy cập riêng. Ứng dụng tự khóa khi không dùng; nhập sai mật khẩu nhiều lần sẽ bị tạm khóa.
       </p>
     </form>
   </div>
 
   <!-- ============ HEADER ============ -->
-  <header class="bg-white border-b border-slate-200 flex-shrink-0 shadow-sm no-print">
+  <header id="appHeader" class="bg-white border-b border-slate-200 flex-shrink-0 shadow-sm no-print">
     <div class="px-3 md:px-6 py-2.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center text-xl shadow flex-shrink-0"><i class="fa-solid fa-spa" aria-hidden="true"></i></div>
@@ -72,6 +74,10 @@
         </button>
         <button type="button" data-action="export-excel" class="btn-primary btn-sm md:btn md:bg-emerald-700 md:text-white md:hover:bg-emerald-600" title="Xuất dữ liệu ra Excel">
           <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="hidden sm:inline">Excel</span>
+        </button>
+        <button type="button" data-action="security" class="btn-icon relative hover:text-emerald-700 hover:bg-emerald-50" title="Đổi mật khẩu & bảo mật" aria-label="Đổi mật khẩu và cài đặt bảo mật">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <span id="securityBadge" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" hidden></span>
         </button>
         <button type="button" data-action="lock" class="btn-icon hover:text-rose-600" title="Khóa ứng dụng" aria-label="Khóa ứng dụng">
           <i class="fa-solid fa-lock" aria-hidden="true"></i>
@@ -460,7 +466,7 @@
   </main>
 
   <!-- ============ THANH ĐIỀU HƯỚNG DI ĐỘNG ============ -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 flex pb-[env(safe-area-inset-bottom)] no-print" aria-label="Điều hướng chính">
+  <nav id="mobileNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 flex pb-[env(safe-area-inset-bottom)] no-print" aria-label="Điều hướng chính">
     <a href="#planning" class="bottom-tab" data-nav="planning"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i>Kế hoạch</a>
     <a href="#sales" class="bottom-tab" data-nav="sales"><i class="fa-solid fa-cash-register" aria-hidden="true"></i>Bán hàng</a>
     <a href="#inventory" class="bottom-tab relative" data-nav="inventory"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Kho<span class="absolute top-1 right-[22%] min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] leading-4 text-center" data-low-stock-badge hidden>0</span></a>
@@ -520,6 +526,58 @@
       </div>
     </div>
   </div>
+
+  <!-- ============ BẢO MẬT ============ -->
+  <dialog id="securityDialog" class="rounded-2xl p-0 w-[min(94vw,560px)] max-h-[92dvh] overflow-y-auto overscroll-contain shadow-2xl border border-slate-200" aria-labelledby="securityTitle">
+    <div class="p-5 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="securityTitle" class="card-title"><i class="fa-solid fa-shield-halved text-emerald-600" aria-hidden="true"></i> Mật khẩu &amp; bảo mật</h3>
+        <button type="button" data-action="security-close" class="btn-icon hover:text-slate-700 hover:bg-slate-100" aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </div>
+
+      <section class="space-y-2.5" aria-labelledby="secPinTitle">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 id="secPinTitle" class="text-xs font-black text-slate-800 uppercase">1. Đổi mật khẩu</h4>
+          <span id="sec_pin_status" class="badge"></span>
+        </div>
+        <form id="pinForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2" novalidate>
+          <input type="text" autocomplete="username" value="kimflora" hidden aria-hidden="true">
+          <div><label for="sec_pin_current" class="field-label">Mật khẩu hiện tại</label><input type="password" id="sec_pin_current" autocomplete="current-password" maxlength="64" class="input input-strong"></div>
+          <div><label for="sec_pin_new" class="field-label">Mật khẩu mới (≥ 4 ký tự)</label><input type="password" id="sec_pin_new" autocomplete="new-password" maxlength="64" class="input input-strong"></div>
+          <div><label for="sec_pin_confirm" class="field-label">Nhập lại mật khẩu mới</label><input type="password" id="sec_pin_confirm" autocomplete="new-password" maxlength="64" class="input input-strong"></div>
+          <div class="sm:col-span-3 flex justify-end"><button type="submit" class="btn-dark">Đổi mật khẩu</button></div>
+        </form>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="sec_auto_lock" class="text-xs font-semibold text-slate-600">Tự khóa khi không thao tác:</label>
+          <select id="sec_auto_lock" data-setting="autoLockMin" class="input w-auto py-2">
+            <option value="5">5 phút</option><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">60 phút</option><option value="0">Không tự khóa</option>
+          </select>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Mật khẩu mặc định là mật khẩu được cấp ban đầu. Mật khẩu mới được băm (PBKDF2) và lưu trên trình duyệt này – trên máy khác cần đổi lại. Sai 5 lần liên tiếp sẽ bị tạm khóa, thời gian khóa tăng dần.</p>
+      </section>
+
+      <section class="space-y-2.5 border-t border-slate-100 pt-4" aria-labelledby="secCloudTitle">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 id="secCloudTitle" class="text-xs font-black text-slate-800 uppercase">2. Mã truy cập Google Sheets</h4>
+          <span id="sec_cloud_status" class="badge"></span>
+        </div>
+        <form id="cloudKeyForm" class="flex flex-wrap gap-2" novalidate>
+          <label for="sec_cloud_key" class="sr-only">Mã truy cập</label>
+          <input type="password" id="sec_cloud_key" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Dán mã truy cập (≥ 16 ký tự)" class="input font-mono flex-1 min-w-[200px]">
+          <button type="button" data-action="cloud-key-toggle" class="btn-ghost" aria-label="Hiện / ẩn mã"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+          <button type="button" data-action="cloud-key-generate" class="btn-ghost">Tạo mã mới</button>
+          <button type="submit" class="btn-primary">Lưu</button>
+        </form>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Mã này được gửi kèm mọi lần đọc/ghi Google Sheets. Đặt <strong>cùng một mã</strong> vào Apps Script (Script property <code class="font-mono">KF_ACCESS_KEY</code>, xem file <code class="font-mono">apps-script/BaoMat.gs</code>) và nhập mã trên từng thiết bị. Khi Apps Script đã bật kiểm tra, người không có mã sẽ không đọc hay ghi được dữ liệu.</p>
+      </section>
+
+      <section class="space-y-2 border-t border-slate-100 pt-4" aria-labelledby="secWipeTitle">
+        <h4 id="secWipeTitle" class="text-xs font-black text-slate-800 uppercase">3. Thiết bị dùng chung / bị mất</h4>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Xóa toàn bộ dữ liệu, mật khẩu và mã truy cập lưu trên trình duyệt này. Dữ liệu trên Google Sheets không bị ảnh hưởng. Nếu nghi lộ mã truy cập, hãy tạo mã mới và cập nhật Apps Script.</p>
+        <button type="button" data-action="wipe-device" class="btn-soft-rose"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa dữ liệu trên máy này</button>
+      </section>
+    </div>
+  </dialog>
 
   <!-- ============ HỘP THOẠI XÁC NHẬN / NHẬP SỐ ============ -->
   <dialog id="appDialog" class="rounded-2xl p-0 w-[min(92vw,420px)] shadow-2xl border border-slate-200">

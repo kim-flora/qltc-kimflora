@@ -8,10 +8,10 @@
 
 const CONFIG = {
   endpoint: "https://script.google.com/macros/s/AKfycbwT0bz2AmVyZiNsjeX3nt_Jqy3TQfwSNside84rtW-hQ67__6XjceF-fYAKZOmloJiTdw/exec",
-  // PIN mặc định (1306) chỉ có hiệu lực tới khi thiết bị đặt PIN riêng (mục Bảo mật).
+  // Mật khẩu mặc định (1306) có hiệu lực tới khi thiết bị đổi mật khẩu (mục Mật khẩu & bảo mật).
   defaultPinHash: "e6279206",
   pinIterations: 210000,
-  pinMinLength: 6,
+  pinMinLength: 4,
   cloudKeyMinLength: 16,
   shop: {
     hotline: "0356.83.1306",
@@ -470,7 +470,7 @@ async function derivePin(pin, salt, iterations) {
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromB64(salt), iterations }, base, 256);
   return toB64(new Uint8Array(bits));
 }
-/** Kiểm tra PIN: PIN riêng của thiết bị (PBKDF2) hoặc PIN mặc định khi chưa đặt. */
+/** Kiểm tra mật khẩu: mật khẩu đã đổi trên thiết bị (PBKDF2) hoặc mật khẩu mặc định. */
 async function verifyPin(pin) {
   const rec = pinRecord();
   if (!rec) return safeEqual(pinHash(pin), CONFIG.defaultPinHash);
@@ -509,7 +509,7 @@ async function unlockPrivateApp(event) {
     ok = await verifyPin(pin);
   } catch {
     btn.disabled = false;
-    return showErr("Trình duyệt chặn kiểm tra PIN an toàn. Hãy mở trang qua địa chỉ https://.");
+    return showErr("Trình duyệt chặn kiểm tra mật khẩu an toàn. Hãy mở trang qua địa chỉ https://.");
   }
   btn.disabled = false;
 
@@ -518,8 +518,8 @@ async function unlockPrivateApp(event) {
     const until = count >= 5 ? Date.now() + Math.min(15 * 60000, 30000 * 2 ** (count - 5)) : 0;
     writeJSON(STORAGE.pinFails, { count, until });
     showErr(until
-      ? `Sai mã PIN ${count} lần. Tạm khóa ${Math.round((until - Date.now()) / 1000)} giây.`
-      : `Mã PIN không chính xác (còn ${5 - count} lần trước khi tạm khóa).`);
+      ? `Sai mật khẩu ${count} lần. Tạm khóa ${Math.round((until - Date.now()) / 1000)} giây.`
+      : `Mật khẩu không chính xác (còn ${5 - count} lần trước khi tạm khóa).`);
     field.select();
     return;
   }
@@ -531,7 +531,7 @@ async function unlockPrivateApp(event) {
   setLocked(false);
   initSystem();
   renderSecurityBadge();
-  if (!pinRecord()) toast("Máy này đang dùng mã PIN mặc định. Hãy đặt PIN riêng trong mục Bảo mật (biểu tượng khiên).", "info");
+  if (!pinRecord()) toast("Bạn đang dùng mật khẩu mặc định. Nên đổi mật khẩu ở biểu tượng khiên trên thanh trên cùng.", "info");
 }
 
 function lockAppNow() {
@@ -564,7 +564,7 @@ function renderSecurityBadge() {
 function renderSecurityPanel() {
   const rec = pinRecord();
   const pinStatus = $("sec_pin_status");
-  pinStatus.textContent = rec ? `PIN riêng · đặt ngày ${formatISODate(String(rec.updatedAt || "").slice(0, 10))}` : "Đang dùng PIN mặc định";
+  pinStatus.textContent = rec ? `Đã đổi · ngày ${formatISODate(String(rec.updatedAt || "").slice(0, 10))}` : "Đang dùng mật khẩu mặc định";
   pinStatus.className = `badge ${rec ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}`;
   const key = getCloudKey();
   const cloudStatus = $("sec_cloud_status");
@@ -584,22 +584,22 @@ function openSecurity() {
 
 async function changePin(event) {
   event?.preventDefault();
-  if (!hasSubtle()) return toast("Cần mở trang qua https:// để đặt PIN an toàn.", "error");
+  if (!hasSubtle()) return toast("Cần mở trang qua https:// để đổi mật khẩu.", "error");
   const current = $("sec_pin_current").value.trim();
   const next = $("sec_pin_new").value.trim();
   const confirmPin = $("sec_pin_confirm").value.trim();
   let ok = false;
   try { ok = await verifyPin(current); } catch { ok = false; }
-  if (!ok) { $("sec_pin_current").focus(); return toast("Mã PIN hiện tại không đúng.", "error"); }
-  if (next.length < CONFIG.pinMinLength) { $("sec_pin_new").focus(); return toast(`PIN mới cần ít nhất ${CONFIG.pinMinLength} ký tự.`, "error"); }
-  if (/^(\d)\1+$/.test(next) || "0123456789".includes(next) || "9876543210".includes(next)) {
-    return toast("PIN quá dễ đoán (số lặp hoặc dãy liên tiếp). Hãy chọn PIN khác.", "error");
+  if (!ok) { $("sec_pin_current").focus(); return toast("Mật khẩu hiện tại không đúng.", "error"); }
+  if (next.length < CONFIG.pinMinLength) { $("sec_pin_new").focus(); return toast(`Mật khẩu mới cần ít nhất ${CONFIG.pinMinLength} ký tự.`, "error"); }
+  if (/^(.)\1+$/.test(next) || safeEqual(pinHash(next), CONFIG.defaultPinHash) || "0123456789".includes(next) || "9876543210".includes(next)) {
+    return toast("Mật khẩu quá dễ đoán (ký tự lặp, dãy số liên tiếp hoặc trùng mật khẩu mặc định). Hãy chọn mật khẩu khác.", "error");
   }
-  if (next !== confirmPin) { $("sec_pin_confirm").focus(); return toast("Hai lần nhập PIN mới không khớp.", "error"); }
-  if (!(await savePin(next))) return toast("Không lưu được PIN trên trình duyệt này.", "error");
+  if (next !== confirmPin) { $("sec_pin_confirm").focus(); return toast("Hai lần nhập mật khẩu mới không khớp.", "error"); }
+  if (!(await savePin(next))) return toast("Không lưu được mật khẩu trên trình duyệt này.", "error");
   ["sec_pin_current", "sec_pin_new", "sec_pin_confirm"].forEach((id) => { $(id).value = ""; });
   renderSecurityPanel();
-  toast("Đã đặt mã PIN mới cho thiết bị này.");
+  toast("Đã đổi mật khẩu. Lần mở khóa sau dùng mật khẩu mới.");
 }
 
 function saveCloudKey(event) {
@@ -634,7 +634,7 @@ async function wipeDevice() {
   const warn = Sync.meta.pending ? "\n\n⚠️ Máy này còn thay đổi CHƯA đồng bộ lên Google Sheets – sẽ mất vĩnh viễn." : "";
   const ok = await ask({
     title: "Xóa toàn bộ dữ liệu trên máy này?",
-    message: `Xóa đơn hàng, kho, sổ quỹ, kế hoạch, PIN và mã truy cập lưu trên trình duyệt này. Dữ liệu trên Google Sheets không bị ảnh hưởng.${warn}`,
+    message: `Xóa đơn hàng, kho, sổ quỹ, kế hoạch, mật khẩu và mã truy cập lưu trên trình duyệt này. Dữ liệu trên Google Sheets không bị ảnh hưởng.${warn}`,
     okText: "Xóa dữ liệu", danger: true,
   });
   if (!ok) return;

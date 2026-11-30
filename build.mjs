@@ -1,6 +1,6 @@
 // Đóng gói src/ thành một file index.html duy nhất (CSS Tailwind biên dịch sẵn + JS nội tuyến).
 // Chạy: npm install && npm run build
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,7 @@ const css = execFileSync(
   { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
 );
 
-const js = read("src/app.js").replace("/*@DEFAULTS@*/", () => read("src/defaults.js"));
+const js = readdirSync(join(root, "src/js")).filter((f) => f.endsWith(".js")).sort().map((f) => read(`src/js/${f}`)).join("\n");
 
 const html = read("src/app.html")
   .replace("<!--@GUIDE@-->", () => read("src/guide.html"))
@@ -33,7 +33,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
   "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
   "img-src 'self' data: https://img.vietqr.io",
-  "connect-src https://script.google.com https://script.googleusercontent.com",
+  "connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

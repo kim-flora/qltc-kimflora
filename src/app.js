@@ -8,8 +8,11 @@
 
 const CONFIG = {
   endpoint: "https://script.google.com/macros/s/AKfycbwT0bz2AmVyZiNsjeX3nt_Jqy3TQfwSNside84rtW-hQ67__6XjceF-fYAKZOmloJiTdw/exec",
-  // Mã PIN chỉ khóa giao diện, KHÔNG phải bảo mật thật (xem README).
-  pinHash: "e6279206",
+  // PIN mặc định (1306) chỉ có hiệu lực tới khi thiết bị đặt PIN riêng (mục Bảo mật).
+  defaultPinHash: "e6279206",
+  pinIterations: 210000,
+  pinMinLength: 6,
+  cloudKeyMinLength: 16,
   shop: {
     hotline: "0356.83.1306",
     address: "2, Đường S2, Tây Thạnh, Tân Phú, TP.HCM",
@@ -17,6 +20,7 @@ const CONFIG = {
   },
   bank: { code: "MB", account: "0356831306", name: "KIM FLORA" },
   xlsxUrl: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+  xlsxIntegrity: "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw",
   channels: [
     { value: "Trực tiếp / Khách quen", label: "Trực tiếp / Khách quen (phí 0%)", fee: 0 },
     { value: "Zalo / Hotline", label: "Zalo / Hotline (phí 0%)", fee: 0 },
@@ -42,12 +46,16 @@ const STORAGE = {
   settings: "KF_SETTINGS_V1",
   guide: "KF_FINANCE_GUIDE_V1",
   auth: "KF_AUTH_ACTIVE",
+  pin: "KF_PIN_V1",
+  pinFails: "KF_PIN_FAILS_V1",
+  cloudKey: "KF_CLOUD_KEY_V1",
 };
 const CLOUD_COLLECTIONS = ["inventory", "recipeLines", "products", "orders", "cashFlow", "plans"];
 
 const DEFAULT_SETTINGS = {
   laborMinutes: 35, wageHour: 40000, rent: 2000000, electric: 1050000, estOrders: 100,
   debtMonthly: 5000000, targetMargin: 35, pricingFeePct: 0, recipeName: "", recipeSize: "Size M",
+  autoLockMin: 15,
 };
 
 /* ============================== TIỆN ÍCH ============================== */
@@ -308,10 +316,21 @@ function timeoutSignal(ms) {
   return c.signal;
 }
 
+function getCloudKey() {
+  try { return localStorage.getItem(STORAGE.cloudKey) || ""; } catch { return ""; }
+}
+function cloudUrl() {
+  const key = getCloudKey();
+  return key ? `${CONFIG.endpoint}?key=${encodeURIComponent(key)}` : CONFIG.endpoint;
+}
+
 async function readCloud() {
-  const response = await fetch(CONFIG.endpoint, { cache: "no-store", signal: timeoutSignal(15000) });
+  const response = await fetch(cloudUrl(), { cache: "no-store", credentials: "omit", signal: timeoutSignal(15000) });
   if (!response.ok) throw new Error("Cloud không phản hồi");
   const data = await response.json();
+  if (data && (data.error === "unauthorized" || data.error === "forbidden")) {
+    throw Object.assign(new Error("unauthorized"), { code: "auth" });
+  }
   const required = CLOUD_COLLECTIONS.filter((key) => key !== "plans");
   if (!data || !required.every((key) => Array.isArray(data[key])) || ("plans" in data && !Array.isArray(data.plans))) {
     throw new Error("Dữ liệu Cloud chưa đầy đủ");
@@ -361,8 +380,8 @@ async function syncCloud() {
         setSyncStatus("Có bản khác trên Cloud · cần chọn", "warn");
         return;
       }
-      await fetch(CONFIG.endpoint, {
-        method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body, signal: timeoutSignal(20000),
+      await fetch(cloudUrl(), {
+        method: "POST", mode: "no-cors", credentials: "omit", headers: { "Content-Type": "application/json" }, body, signal: timeoutSignal(20000),
       });
       let confirmed = await readCloud();
       for (let attempt = 0; attempt < 3 && confirmed.revision !== expected; attempt++) {
@@ -382,7 +401,15 @@ async function syncCloud() {
     } else {
       setSyncStatus("Đã đồng bộ Google Sheets", "ok");
     }
-  } catch {
+  } catch (err) {
+    if (err?.code === "auth") {
+      setSyncStatus(getCloudKey() ? "Cloud từ chối: sai mã truy cập" : "Cloud yêu cầu mã truy cập", "error");
+      if (systemReady && isUnlocked() && !Sync.authWarned) {
+        Sync.authWarned = true;
+        toast("Google Sheets yêu cầu mã truy cập. Mở mục Bảo mật (biểu tượng khiên) để nhập mã.", "error");
+      }
+      return;
+    }
     setSyncStatus(Sync.meta.pending ? "Chưa đồng bộ · đã giữ trên máy" : "Chưa kết nối được Google Sheets", "error");
   } finally {
     Sync.running = false;
@@ -419,33 +446,203 @@ async function resolveConflict(choice) {
   }
 }
 
-/* ============================== KHÓA ỨNG DỤNG ============================== */
+/* ============================== BẢO MẬT ============================== */
 let systemReady = false;
+let lastActivity = Date.now();
+
+const hasSubtle = () => !!(window.isSecureContext && window.crypto && crypto.subtle);
+const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
+const fromB64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+function safeEqual(a, b) {
+  a = String(a); b = String(b);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function pinRecord() {
+  const r = readJSON(STORAGE.pin, null);
+  return r && r.hash && r.salt && r.iter ? r : null;
+}
+async function derivePin(pin, salt, iterations) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromB64(salt), iterations }, base, 256);
+  return toB64(new Uint8Array(bits));
+}
+/** Kiểm tra PIN: PIN riêng của thiết bị (PBKDF2) hoặc PIN mặc định khi chưa đặt. */
+async function verifyPin(pin) {
+  const rec = pinRecord();
+  if (!rec) return safeEqual(pinHash(pin), CONFIG.defaultPinHash);
+  if (!hasSubtle()) throw Object.assign(new Error("insecure"), { code: "insecure" });
+  return safeEqual(await derivePin(pin, rec.salt, rec.iter), rec.hash);
+}
+async function savePin(pin) {
+  const salt = toB64(crypto.getRandomValues(new Uint8Array(16)));
+  const hash = await derivePin(pin, salt, CONFIG.pinIterations);
+  return writeJSON(STORAGE.pin, { v: 1, salt, iter: CONFIG.pinIterations, hash, updatedAt: new Date().toISOString() });
+}
 
 function isUnlocked() {
   try { return sessionStorage.getItem(STORAGE.auth) === "true"; } catch { return false; }
 }
-function unlockPrivateApp(event) {
+function setLocked(locked) {
+  $("privateAuthLock").hidden = !locked;
+  ["appHeader", "mainContainer", "mobileNav", "invoiceModal", "toastRoot"].forEach((id) => { const el = $(id); if (el) el.inert = locked; });
+}
+
+async function unlockPrivateApp(event) {
   event?.preventDefault();
   const field = $("app_security_key");
-  if (pinHash(field.value.trim()) === CONFIG.pinHash) {
-    try { sessionStorage.setItem(STORAGE.auth, "true"); } catch { /* bỏ qua */ }
-    $("authErrorMsg").hidden = true;
-    $("privateAuthLock").hidden = true;
-    field.value = "";
-    initSystem();
-  } else {
-    const err = $("authErrorMsg");
-    err.textContent = "Mã PIN không chính xác.";
-    err.hidden = false;
-    field.select();
+  const err = $("authErrorMsg");
+  const btn = $("authSubmit");
+  const showErr = (msg) => { err.textContent = msg; err.hidden = false; };
+  const fails = readJSON(STORAGE.pinFails, { count: 0, until: 0 });
+  const wait = Math.ceil((num(fails.until) - Date.now()) / 1000);
+  if (wait > 0) return showErr(`Nhập sai nhiều lần. Thử lại sau ${wait} giây.`);
+  const pin = field.value.trim();
+  if (!pin) return field.focus();
+
+  btn.disabled = true;
+  let ok = false;
+  try {
+    ok = await verifyPin(pin);
+  } catch {
+    btn.disabled = false;
+    return showErr("Trình duyệt chặn kiểm tra PIN an toàn. Hãy mở trang qua địa chỉ https://.");
   }
+  btn.disabled = false;
+
+  if (!ok) {
+    const count = num(fails.count) + 1;
+    const until = count >= 5 ? Date.now() + Math.min(15 * 60000, 30000 * 2 ** (count - 5)) : 0;
+    writeJSON(STORAGE.pinFails, { count, until });
+    showErr(until
+      ? `Sai mã PIN ${count} lần. Tạm khóa ${Math.round((until - Date.now()) / 1000)} giây.`
+      : `Mã PIN không chính xác (còn ${5 - count} lần trước khi tạm khóa).`);
+    field.select();
+    return;
+  }
+
+  try { localStorage.removeItem(STORAGE.pinFails); sessionStorage.setItem(STORAGE.auth, "true"); } catch { /* bỏ qua */ }
+  err.hidden = true;
+  field.value = "";
+  lastActivity = Date.now();
+  setLocked(false);
+  initSystem();
+  renderSecurityBadge();
+  if (!pinRecord()) toast("Máy này đang dùng mã PIN mặc định. Hãy đặt PIN riêng trong mục Bảo mật (biểu tượng khiên).", "info");
 }
+
 function lockAppNow() {
   try { sessionStorage.removeItem(STORAGE.auth); } catch { /* bỏ qua */ }
   closeInvoiceModal();
-  $("privateAuthLock").hidden = false;
+  $$("dialog[open]").forEach((d) => d.close());
+  setLocked(true);
   $("app_security_key").focus();
+}
+
+function initAutoLock() {
+  const mark = () => { lastActivity = Date.now(); };
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach((ev) => document.addEventListener(ev, mark, { passive: true, capture: true }));
+  const check = () => {
+    const min = setting("autoLockMin");
+    if (min > 0 && isUnlocked() && Date.now() - lastActivity > min * 60000) lockAppNow();
+  };
+  setInterval(check, 15000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+}
+
+function generateCloudKey() {
+  return toB64(crypto.getRandomValues(new Uint8Array(24))).replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function renderSecurityBadge() {
+  $("securityBadge").hidden = !!pinRecord() && !!getCloudKey();
+}
+
+function renderSecurityPanel() {
+  const rec = pinRecord();
+  const pinStatus = $("sec_pin_status");
+  pinStatus.textContent = rec ? `PIN riêng · đặt ngày ${formatISODate(String(rec.updatedAt || "").slice(0, 10))}` : "Đang dùng PIN mặc định";
+  pinStatus.className = `badge ${rec ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}`;
+  const key = getCloudKey();
+  const cloudStatus = $("sec_cloud_status");
+  cloudStatus.textContent = key ? "Đã lưu trên máy này" : "Chưa có mã";
+  cloudStatus.className = `badge ${key ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`;
+  $("sec_cloud_key").value = key;
+  $("sec_cloud_key").type = "password";
+  $("sec_auto_lock").value = String(setting("autoLockMin"));
+  renderSecurityBadge();
+}
+
+function openSecurity() {
+  ["sec_pin_current", "sec_pin_new", "sec_pin_confirm"].forEach((id) => { $(id).value = ""; });
+  renderSecurityPanel();
+  $("securityDialog").showModal();
+}
+
+async function changePin(event) {
+  event?.preventDefault();
+  if (!hasSubtle()) return toast("Cần mở trang qua https:// để đặt PIN an toàn.", "error");
+  const current = $("sec_pin_current").value.trim();
+  const next = $("sec_pin_new").value.trim();
+  const confirmPin = $("sec_pin_confirm").value.trim();
+  let ok = false;
+  try { ok = await verifyPin(current); } catch { ok = false; }
+  if (!ok) { $("sec_pin_current").focus(); return toast("Mã PIN hiện tại không đúng.", "error"); }
+  if (next.length < CONFIG.pinMinLength) { $("sec_pin_new").focus(); return toast(`PIN mới cần ít nhất ${CONFIG.pinMinLength} ký tự.`, "error"); }
+  if (/^(\d)\1+$/.test(next) || "0123456789".includes(next) || "9876543210".includes(next)) {
+    return toast("PIN quá dễ đoán (số lặp hoặc dãy liên tiếp). Hãy chọn PIN khác.", "error");
+  }
+  if (next !== confirmPin) { $("sec_pin_confirm").focus(); return toast("Hai lần nhập PIN mới không khớp.", "error"); }
+  if (!(await savePin(next))) return toast("Không lưu được PIN trên trình duyệt này.", "error");
+  ["sec_pin_current", "sec_pin_new", "sec_pin_confirm"].forEach((id) => { $(id).value = ""; });
+  renderSecurityPanel();
+  toast("Đã đặt mã PIN mới cho thiết bị này.");
+}
+
+function saveCloudKey(event) {
+  event?.preventDefault();
+  const value = $("sec_cloud_key").value.trim();
+  if (value && value.length < CONFIG.cloudKeyMinLength) return toast(`Mã truy cập cần ít nhất ${CONFIG.cloudKeyMinLength} ký tự.`, "error");
+  if (/[^\x21-\x7e]/.test(value)) return toast("Mã truy cập chỉ gồm chữ, số và ký hiệu, không dấu, không khoảng trắng.", "error");
+  try {
+    if (value) localStorage.setItem(STORAGE.cloudKey, value);
+    else localStorage.removeItem(STORAGE.cloudKey);
+  } catch {
+    return toast("Không lưu được mã truy cập trên trình duyệt này.", "error");
+  }
+  Sync.authWarned = false;
+  renderSecurityPanel();
+  toast(value ? "Đã lưu mã truy cập. Đang kiểm tra lại Google Sheets…" : "Đã xóa mã truy cập khỏi máy này.");
+  requestSync();
+}
+
+async function generateAndCopyCloudKey() {
+  const key = generateCloudKey();
+  const field = $("sec_cloud_key");
+  field.value = key;
+  field.type = "text";
+  const copied = await copyText(key);
+  toast(copied
+    ? "Đã tạo và sao chép mã mới. Dán vào Script property KF_ACCESS_KEY của Apps Script, rồi bấm “Lưu”."
+    : "Đã tạo mã mới – hãy tự sao chép, dán vào Apps Script rồi bấm “Lưu”.", "info");
+}
+
+async function wipeDevice() {
+  const warn = Sync.meta.pending ? "\n\n⚠️ Máy này còn thay đổi CHƯA đồng bộ lên Google Sheets – sẽ mất vĩnh viễn." : "";
+  const ok = await ask({
+    title: "Xóa toàn bộ dữ liệu trên máy này?",
+    message: `Xóa đơn hàng, kho, sổ quỹ, kế hoạch, PIN và mã truy cập lưu trên trình duyệt này. Dữ liệu trên Google Sheets không bị ảnh hưởng.${warn}`,
+    okText: "Xóa dữ liệu", danger: true,
+  });
+  if (!ok) return;
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith("KF_")).forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
+  } catch { /* bỏ qua */ }
+  location.reload();
 }
 
 /* ============================== ĐIỀU HƯỚNG ============================== */
@@ -1255,7 +1452,7 @@ function openInvoiceModal(code) {
   qrBox.hidden = debt <= 0;
   if (debt > 0) {
     const { code: bank, account, name } = CONFIG.bank;
-    const params = new URLSearchParams({ amount: String(Math.round(debt)), addInfo: `${o.code} ${o.customer}`.slice(0, 50), accountName: name });
+    const params = new URLSearchParams({ amount: String(Math.round(debt)), addInfo: o.code, accountName: name });
     $("vietQrImg").src = `https://img.vietqr.io/image/${bank}-${account}-compact.png?${params}`;
   }
   $("invoiceModal").hidden = false;
@@ -1529,6 +1726,9 @@ function loadXLSX() {
   xlsxPromise ||= new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = CONFIG.xlsxUrl;
+    s.integrity = CONFIG.xlsxIntegrity;
+    s.crossOrigin = "anonymous";
+    s.referrerPolicy = "no-referrer";
     s.onload = () => resolve(window.XLSX);
     s.onerror = () => { xlsxPromise = null; reject(new Error("Không tải được thư viện Excel")); };
     document.head.append(s);
@@ -1777,6 +1977,11 @@ const ACTIONS = {
   go: (el) => go(el.dataset.target),
   sync: () => requestSync(),
   lock: () => lockAppNow(),
+  security: () => openSecurity(),
+  "security-close": () => $("securityDialog").close(),
+  "cloud-key-toggle": () => { const f = $("sec_cloud_key"); f.type = f.type === "password" ? "text" : "password"; },
+  "cloud-key-generate": () => generateAndCopyCloudKey(),
+  "wipe-device": () => wipeDevice(),
   "export-excel": () => exportMasterExcel(),
   "conflict-cloud": () => resolveConflict("cloud"),
   "conflict-local": () => resolveConflict("local"),
@@ -1837,6 +2042,13 @@ function bindEvents() {
   $("invoiceModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeInvoiceModal(); });
 
   $("authForm").addEventListener("submit", unlockPrivateApp);
+  $("pinForm").addEventListener("submit", changePin);
+  $("cloudKeyForm").addEventListener("submit", saveCloudKey);
+  $("financeGuideNav").addEventListener("click", (e) => {
+    const a = e.target.closest("a[href^='#']");
+    const target = a && document.getElementById(a.hash.slice(1));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
   $("planForm").addEventListener("submit", savePlanItem);
   $("orderForm").addEventListener("submit", saveOrder);
   $("cashForm").addEventListener("submit", addCashEntry);
@@ -1913,11 +2125,13 @@ document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   initFinanceCalculator();
   initFinanceGuide();
+  initAutoLock();
   if (isUnlocked()) {
-    $("privateAuthLock").hidden = true;
+    setLocked(false);
     initSystem();
+    renderSecurityBadge();
   } else {
-    $("privateAuthLock").hidden = false;
+    setLocked(true);
     $("app_security_key").focus();
   }
 });

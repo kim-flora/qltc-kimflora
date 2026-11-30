@@ -58,6 +58,21 @@
   .seg { @apply px-3 py-2 rounded-lg text-xs font-bold text-slate-600 flex-1 lg:flex-none whitespace-nowrap; }
   .seg[aria-pressed="true"] { @apply bg-emerald-700 text-white; }
 
+  .card-head { @apply flex items-center justify-between px-4 md:px-5 py-3 border-b border-slate-100; }
+  .side-link { @apply flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition; }
+  .side-link i { @apply w-4 text-center text-slate-400; }
+  .side-link[aria-current="page"] { @apply bg-emerald-700 text-white shadow-sm hover:bg-emerald-700 hover:text-white; }
+  .side-link[aria-current="page"] i { @apply text-emerald-100; }
+  .side-group { @apply px-3 pb-1 text-[10px] font-black uppercase tracking-widest text-slate-400; }
+  .chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:border-emerald-300; }
+  .chip[aria-pressed="true"] { @apply border-emerald-700 bg-emerald-700 text-white; }
+  .line-row { @apply grid gap-2 items-end rounded-xl border border-slate-200 bg-white p-2.5; }
+  .list-row { @apply flex items-center justify-between gap-3 px-4 md:px-5 py-3 text-xs; }
+  .modal { @apply p-0 m-auto w-full max-w-full h-[100dvh] max-h-[100dvh] rounded-none border-0 shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl sm:border sm:border-slate-200; }
+  .modal[open] { @apply flex flex-col; }
+  .modal-head { @apply flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-100 bg-white flex-shrink-0; }
+  .modal-body { @apply p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 overscroll-contain; }
+  .modal-foot { @apply flex flex-wrap justify-end gap-2 px-4 sm:px-5 py-3 border-t border-slate-100 bg-white flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]; }
   .empty { @apply rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500; }
 
   .toast { @apply pointer-events-auto flex items-start gap-2 rounded-xl px-4 py-3 text-xs font-semibold shadow-lg border max-w-sm; animation: toast-in .18s ease-out; }
@@ -70,7 +85,8 @@ dialog::backdrop { background: rgb(15 23 42 / .55); backdrop-filter: blur(3px); 
 @media print {
   @page { margin: 8mm; }
   body.printing-invoice { height: auto !important; overflow: visible !important; background: #fff !important; }
-  body.printing-invoice > *:not(#invoiceModal) { display: none !important; }
+  body.printing-invoice > *:not(#invoiceModal), body.printing-report > *:not(#printReport) { display: none !important; }
+  body.printing-report #printReport { display: block !important; font-size: 11px; }
   body.printing-invoice #invoiceModal { position: static !important; display: block !important; background: none !important; backdrop-filter: none !important; padding: 0 !important; }
   body.printing-invoice #invoiceModal > div { box-shadow: none !important; max-height: none !important; max-width: 80mm; margin: 0 auto; padding: 0 !important; }
   .no-print { display: none !important; }

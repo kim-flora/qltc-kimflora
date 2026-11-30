@@ -1,53 +1,41 @@
-# Kim Flora – Quản lý & kế hoạch kinh doanh
+# Kim Flora – Hệ thống quản lý cửa hàng hoa
 
-Ứng dụng web một file (`index.html`) cho tiệm hoa: kế hoạch tuần/tháng/năm, kho sỉ – lẻ, tính giá mẫu, mã sản phẩm, đơn hàng & in bill VietQR, sổ quỹ & lãi lỗ, máy tính tài chính và cẩm nang. Dữ liệu lưu trên trình duyệt và tự đồng bộ với Google Sheets qua Google Apps Script.
+Website: **https://qltc-kimflora.vercel.app** · mật khẩu mặc định `1306` (đổi trong **Cài đặt → Đổi mật khẩu**, áp dụng cho mọi máy).
 
-## Dùng ngay
+## Các trang liên kết với nhau
 
-Mở `index.html` (hoặc bản đã đăng trên GitHub Pages/Vercel). Không cần cài đặt gì.
-
-## Sửa giao diện / mã nguồn
-
-`index.html` là **file được build ra** – đừng sửa trực tiếp, hãy sửa trong `src/` rồi build lại:
-
-| File | Nội dung |
+| Trang | Chức năng |
 | --- | --- |
-| `src/app.html` | Khung trang, các trang Kế hoạch / Bán hàng / Kho, hóa đơn |
-| `src/guide.html` | Nội dung Cẩm nang tài chính |
-| `src/calculator.html` | Máy tính tài chính |
-| `src/app.js` | Toàn bộ logic (cấu hình shop, ngân hàng, kênh bán ở đầu file – `CONFIG`) |
-| `src/defaults.js` | Dữ liệu mẫu khi máy chưa có dữ liệu |
-| `src/styles.css` | Tailwind + các lớp dùng chung (`.card`, `.btn-primary`, `.input`…) |
+| **Tổng quan** | Doanh thu hôm nay/tháng, giá trị tồn kho, công nợ, đơn cần giao, hàng sắp hết, hoa tươi tồn lâu |
+| **Nguyên liệu** | Danh mục: hoa tươi (giá bó), hoa lụa (giá cành), hoa sáp (giá hộp), giấy gói, ruy băng (giá cuộn), vải, kẽm (giá bó), xốp, mút, giỏ, kệ… Mỗi mục có **đơn vị mua** + **đơn vị dùng** + quy đổi (VD: 1 bó = 20 cành) |
+| **Kho hàng** | Phiếu nhập nhiều dòng (tự ghi chi tiền), xuất dùng / báo hư, xem từng lô, kiểm kê, lịch sử. Xuất kho theo **nhập trước – xuất trước (FIFO)**, giá vốn đúng theo lô |
+| **Mẫu sản phẩm** | Công thức bó/giỏ/hộp từ nguyên liệu → tự tính giá vốn, giá gợi ý theo biên lãi, số mẫu kho đủ làm |
+| **Đơn hàng** | Tạo đơn từ mẫu, nguyên liệu lẻ, dịch vụ → **tự trừ kho**, ghi thu tiền; thu thêm, hủy đơn (hoàn kho), in bill 80mm có tên shop, SĐT, địa chỉ, QR chuyển khoản |
+| **Thu chi** | Sổ quỹ theo tháng và danh mục (tiền nhà, điện, lương…) |
+| **Báo cáo tháng** | Lãi/lỗ, nhập – xuất – tồn (số lượng & giá trị), dòng tiền, mẫu bán chạy, công nợ; in và xuất Excel |
+| Kế hoạch · Máy tính tài chính · Cẩm nang | Công cụ hỗ trợ |
+| **Cài đặt** | Thông tin shop in trên bill, tài khoản ngân hàng, đổi mật khẩu, tự khóa, chuyển dữ liệu từ bản Google Sheets cũ |
+
+## Kiến trúc
+
+- Giao diện: một file `index.html` (Tailwind biên dịch sẵn, không framework), host trên Vercel.
+- Dữ liệu: **Supabase (PostgreSQL)**, các bảng tiền tố `kf_`. Mọi nghiệp vụ kho/đơn chạy trong hàm của cơ sở dữ liệu (`kf_receive`, `kf_consume`, `kf_create_order`, `kf_cancel_order`, `kf_adjust`, `kf_stock_report`…) nên luôn nhất quán khi nhiều máy dùng cùng lúc.
+- Bảo mật: đăng nhập Supabase Auth (một tài khoản cửa hàng); Row Level Security chỉ cho tài khoản thuộc `kf_members` đọc/ghi; người chưa đăng nhập không đọc được gì. Content-Security-Policy, SRI, tự khóa khi không dùng, giới hạn nhập sai mật khẩu.
+
+## Sửa mã nguồn
 
 ```bash
 npm install
-npm run build   # tạo lại index.html (Tailwind được biên dịch sẵn, nhúng thẳng vào file)
+npm run build   # gộp src/ thành index.html
 ```
 
-## Bảo mật
-
-| Lớp | Cách hoạt động |
+| Thư mục / file | Nội dung |
 | --- | --- |
-| **Mã truy cập Google Sheets** | Mỗi lần đọc/ghi đều gửi kèm `?key=…`. Apps Script từ chối nếu sai mã, nên người lạ có đường dẫn cũng không đọc/ghi được dữ liệu. **Cần cài phía Google** (bên dưới). |
-| **PIN theo thiết bị** | Mỗi máy đặt PIN riêng (≥ 6 ký tự), lưu dạng băm PBKDF2-SHA256 210.000 vòng + salt. PIN mặc định `1306` chỉ dùng tới khi đặt PIN riêng. Sai 5 lần → tạm khóa 30 giây, tăng dần tới 15 phút. |
-| **Tự khóa** | Khóa sau 5/15/30/60 phút không thao tác; nội dung phía sau màn khóa bị vô hiệu (`inert`). |
-| **Content-Security-Policy** | Chỉ cho chạy đúng script của app (theo mã băm SHA-256, tự tính khi build) và thư viện Excel, nên mã độc chèn vào dữ liệu không chạy được. |
-| **SRI** | Font Awesome và thư viện Excel tải từ CDN có kiểm tra mã băm; file trên CDN bị sửa sẽ bị chặn. |
-| **Riêng tư** | Mã QR chỉ gửi mã đơn sang vietqr.io (không gửi tên khách); không gửi Referer. |
-| **Xóa dữ liệu thiết bị** | Mục Bảo mật → xóa toàn bộ dữ liệu, PIN, mã truy cập trên trình duyệt (khi máy dùng chung / bị mất). |
+| `src/app.html` | Khung trang và các hộp thoại |
+| `src/js/01-core.js` | Cấu hình Supabase, tiện ích, đăng nhập, gọi API |
+| `src/js/02-state.js` | Danh mục mặc định (nhóm nguyên liệu, đơn vị, kênh bán…), tải dữ liệu, điều hướng |
+| `src/js/10…50-*.js` | Từng trang |
+| `src/js/99-init.js` | Khởi động, sự kiện |
+| `src/guide.html`, `src/calculator.html` | Cẩm nang, máy tính tài chính |
 
-### Bật mã truy cập cho Google Sheets (bắt buộc để dữ liệu thật sự được bảo vệ)
-
-1. Trong app: biểu tượng **khiên** → **Tạo mã mới** (mã đã được sao chép).
-2. Mở dự án Apps Script: đổi tên `doGet` → `doGetCore`, `doPost` → `doPostCore`, rồi thêm file [`apps-script/BaoMat.gs`](apps-script/BaoMat.gs).
-3. Project Settings → Script properties → thêm `KF_ACCESS_KEY` = mã vừa tạo.
-4. Deploy → Manage deployments → Edit → *New version* → Deploy (giữ nguyên đường dẫn).
-5. Trong app bấm **Lưu** mã; trên các thiết bị khác dán cùng mã vào mục Bảo mật.
-
-Trước bước 4, Apps Script cũ bỏ qua tham số `key` nên app vẫn đồng bộ bình thường; sau bước 4 chỉ thiết bị có mã mới truy cập được.
-
-### Giới hạn còn lại
-
-- Dữ liệu trên trình duyệt (localStorage) chưa mã hóa: ai dùng được máy đã mở khóa vẫn đọc được bằng công cụ dành cho nhà phát triển. Hãy khóa máy/điện thoại và dùng “Xóa dữ liệu trên máy này” khi cần.
-- Mã truy cập lưu trên từng thiết bị; nếu nghi lộ, tạo mã mới và đổi `KF_ACCESS_KEY`.
-- Trang phải mở qua `https://` (GitHub Pages, Vercel…) để PIN riêng hoạt động.
+Quên mật khẩu: đặt lại trong Supabase (SQL) cho tài khoản `kimflora.shop@example.com` – mật khẩu lưu dạng `kf1.` + SHA-256 của `kimflora-erp:v1:<mật khẩu>`.

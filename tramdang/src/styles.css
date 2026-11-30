@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  :focus-visible { outline: 2px solid theme("colors.blue.600"); outline-offset: 2px; }
+  input[type="number"] { font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: theme("colors.slate.300"); border-radius: 6px; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  .card { @apply bg-white rounded-2xl border border-slate-200 shadow-sm; }
+  .card-pad { @apply p-4 md:p-5; }
+  .card-title { @apply font-black text-sm text-slate-900 uppercase tracking-wide flex items-center gap-2; }
+  .card-sub { @apply text-xs text-slate-500 mt-1 leading-relaxed; }
+
+  .field-label { @apply block text-[11px] font-semibold text-slate-500 mb-1; }
+  .input { @apply w-full border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 text-xs text-slate-800 transition focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none; }
+  .input-strong { @apply font-bold; }
+
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition select-none disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-blue-700 text-white shadow-sm hover:bg-blue-600 active:bg-blue-800; }
+  .btn-dark { @apply btn bg-slate-900 text-white hover:bg-slate-700; }
+  .btn-ghost { @apply btn bg-white border border-slate-200 text-slate-700 hover:bg-slate-50; }
+  .btn-soft-sky { @apply btn bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100; }
+  .btn-soft-indigo { @apply btn bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100; }
+  .btn-soft-emerald { @apply btn bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100; }
+  .btn-soft-rose { @apply btn bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100; }
+  .btn-sm { @apply px-2.5 py-1.5 text-[11px] rounded-lg; }
+  .btn-icon { @apply inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition; }
+
+  .badge { @apply inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full border; }
+
+  .stat { @apply card p-3.5 md:p-4; }
+  .stat-label { @apply text-[10px] md:text-[11px] font-bold text-slate-400 uppercase tracking-wide; }
+  .stat-value { @apply text-xl md:text-2xl font-black mt-1 tabular-nums; }
+
+  .tbl { @apply w-full text-left text-xs; }
+  .tbl thead { @apply bg-slate-100 text-slate-600 font-semibold border-b border-slate-200; }
+  .tbl th { @apply p-2.5 whitespace-nowrap; }
+  .tbl td { @apply p-2.5 align-middle; }
+  .tbl tbody tr { @apply border-b border-slate-100 hover:bg-slate-50/70 transition; }
+  .num { @apply text-right tabular-nums; }
+
+  .nav-tab { @apply flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition whitespace-nowrap; }
+  .nav-tab[aria-current="page"] { @apply bg-blue-700 text-white shadow-sm hover:bg-blue-700 hover:text-white; }
+  .bottom-tab { @apply flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-[10px] font-bold text-slate-500; }
+  .bottom-tab[aria-current="page"] { @apply text-blue-700; }
+  .bottom-tab i { @apply text-base; }
+
+  .step-tab { @apply py-3 flex items-center gap-1.5 flex-shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-[3px] border-transparent; }
+  .step-tab[aria-selected="true"] { @apply border-blue-700 text-blue-800 font-black; }
+
+  .seg { @apply px-3 py-2 rounded-lg text-xs font-bold text-slate-600 flex-1 lg:flex-none whitespace-nowrap; }
+  .seg[aria-pressed="true"] { @apply bg-blue-700 text-white; }
+
+  .card-head { @apply flex items-center justify-between px-4 md:px-5 py-3 border-b border-slate-100; }
+  .side-link { @apply flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition; }
+  .side-link i { @apply w-4 text-center text-slate-400; }
+  .side-link[aria-current="page"] { @apply bg-gradient-to-r from-blue-700 to-emerald-600 text-white shadow-sm hover:text-white; }
+  .side-link[aria-current="page"] i { @apply text-blue-100; }
+  .side-group { @apply px-3 pb-1 text-[10px] font-black uppercase tracking-widest text-slate-400; }
+  .chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:border-blue-300; }
+  .chip[aria-pressed="true"] { @apply border-blue-700 bg-blue-700 text-white; }
+  .line-row { @apply grid gap-2 items-end rounded-xl border border-slate-200 bg-white p-2.5; }
+  .list-row { @apply flex items-center justify-between gap-3 px-4 md:px-5 py-3 text-xs; }
+  .modal { @apply p-0 m-auto w-full max-w-full h-[100dvh] max-h-[100dvh] rounded-none border-0 shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl sm:border sm:border-slate-200; }
+  .modal[open] { @apply flex flex-col; }
+  .modal-head { @apply flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-100 bg-white flex-shrink-0; }
+  .modal-body { @apply p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 overscroll-contain; }
+  .modal-foot { @apply flex flex-wrap justify-end gap-2 px-4 sm:px-5 py-3 border-t border-slate-100 bg-white flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]; }
+  .empty { @apply rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500; }
+
+  .toast { @apply pointer-events-auto flex items-start gap-2 rounded-xl px-4 py-3 text-xs font-semibold shadow-lg border max-w-sm; animation: toast-in .18s ease-out; }
+}
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+dialog::backdrop { background: rgb(15 23 42 / .55); backdrop-filter: blur(3px); }
+
+@media print {
+  @page { margin: 8mm; }
+  body.printing-invoice { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body.printing-invoice > *:not(#invoiceModal), body.printing-report > *:not(#printReport) { display: none !important; }
+  body.printing-report #printReport { display: block !important; font-size: 11px; }
+  body.printing-invoice #invoiceModal { position: static !important; display: block !important; background: none !important; backdrop-filter: none !important; padding: 0 !important; }
+  body.printing-invoice #invoiceModal > div { box-shadow: none !important; max-height: none !important; max-width: 80mm; margin: 0 auto; padding: 0 !important; }
+  .no-print { display: none !important; }
+}

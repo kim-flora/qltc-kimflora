@@ -1,0 +1,13 @@
+{
+  "name": "qltc-kimflora",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Kim Flora – quản lý kho, tính giá, đơn hàng, sổ quỹ và kế hoạch (một file index.html).",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

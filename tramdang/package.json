@@ -1,0 +1,13 @@
+{
+  "name": "quanly-tramdang",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shop hoa Trâm Đặng – quản lý kho hoa, đơn hàng, sổ quỹ và hợp đồng cho thuê xe (một file index.html).",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

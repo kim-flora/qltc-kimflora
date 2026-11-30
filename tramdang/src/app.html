@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <!--@CSP@-->
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trâm Đặng · Quản lý cửa hàng hoa &amp; cho thuê xe</title>
+  <meta name="description" content="Shop hoa Trâm Đặng – quản lý nguyên liệu, kho, mẫu sản phẩm, đơn hàng, thu chi, báo cáo tháng và hợp đồng cho thuê xe.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Trâm Đặng">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231d4ed8'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial' font-weight='900' font-size='28' fill='white'%3ET%C4%90%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <style>/*@CSS@*/</style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+  <!-- ================= ĐĂNG NHẬP ================= -->
+  <div id="loginScreen" class="fixed inset-0 z-[60] bg-gradient-to-br from-blue-950 via-blue-900 to-emerald-900 flex items-center justify-center p-4">
+    <form id="loginForm" class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5" autocomplete="on">
+      <div class="w-20 h-20 bg-gradient-to-br from-blue-700 to-emerald-500 text-white rounded-3xl flex items-center justify-center text-4xl mx-auto shadow-xl shadow-blue-700/30"><i class="fa-solid fa-spa" aria-hidden="true"></i></div>
+      <div>
+        <h1 class="text-xl font-black text-slate-900 tracking-tight" data-shop="shopName">SHOP HOA TRÂM ĐẶNG</h1>
+        <p class="text-xs text-slate-500 mt-1">Quản lý cửa hàng hoa &amp; cho thuê xe</p>
+      </div>
+      <div class="space-y-2 text-left">
+        <input type="text" name="username" autocomplete="username" value="tramdang" hidden aria-hidden="true">
+        <label for="loginPassword" class="field-label">Mật khẩu</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" maxlength="64" class="input text-center text-base font-black tracking-[0.25em] py-3" required>
+        <label class="flex items-center gap-2 text-xs text-slate-600 pt-1"><input type="checkbox" id="loginRemember" class="accent-blue-700"> Ghi nhớ đăng nhập trên máy này</label>
+      </div>
+      <button type="submit" id="loginSubmit" class="btn-primary w-full py-3 text-sm uppercase tracking-wider"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Đăng nhập</button>
+      <p id="loginError" class="text-xs font-bold text-rose-600" role="alert" hidden></p>
+    </form>
+  </div>
+
+  <!-- ================= KHUNG ỨNG DỤNG ================= -->
+  <div id="appShell" class="flex h-[100dvh] overflow-hidden" hidden>
+    <!-- Thanh bên (máy tính) -->
+    <aside id="sidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col bg-white border-r border-slate-200 no-print">
+      <div class="px-5 py-4 flex items-center gap-3 border-b border-slate-100">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-700 to-emerald-500 text-white flex items-center justify-center text-xl"><i class="fa-solid fa-spa" aria-hidden="true"></i></div>
+        <div class="min-w-0">
+          <p class="font-black text-slate-900 text-sm leading-tight" data-shop="shopName">SHOP HOA TRÂM ĐẶNG</p>
+          <p class="text-[11px] text-slate-500 truncate" data-shop="phone"></p>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto p-3 space-y-4 text-sm" aria-label="Điều hướng chính" id="sideNav"></nav>
+      <div class="p-3 border-t border-slate-100 text-[11px] text-slate-400" id="sideFooter"></div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header id="topBar" class="bg-white border-b border-slate-200 px-3 md:px-6 py-2.5 flex items-center gap-3 flex-shrink-0 no-print">
+        <div class="lg:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-blue-700 to-emerald-500 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-spa" aria-hidden="true"></i></div>
+        <div class="min-w-0 flex-1">
+          <h2 id="pageTitle" class="font-black text-slate-900 text-base md:text-lg truncate">Tổng quan</h2>
+          <p id="pageSub" class="text-[11px] text-slate-500 truncate"></p>
+        </div>
+        <span id="netStatus" class="badge bg-slate-50 text-slate-500 border-slate-200 hidden sm:inline-flex" role="status" aria-live="polite"></span>
+        <button type="button" data-action="reload" class="btn-icon hover:text-emerald-700 hover:bg-emerald-50" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu"><i class="fa-solid fa-rotate" id="reloadIcon" aria-hidden="true"></i></button>
+        <button type="button" data-action="lock" class="btn-icon" title="Khóa" aria-label="Khóa ứng dụng"><i class="fa-solid fa-lock" aria-hidden="true"></i></button>
+      </header>
+
+      <main id="mainContainer" class="flex-1 overflow-y-auto overscroll-contain p-3 md:p-6 pb-24 lg:pb-8">
+        <div class="max-w-[1500px] mx-auto">
+
+        <!-- ===== TỔNG QUAN ===== -->
+        <section id="page-dashboard" data-page class="space-y-4 md:space-y-6" hidden>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-action="order-new" class="btn bg-pink-700 hover:bg-pink-600 text-white shadow"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Tạo đơn hàng</button>
+            <button type="button" data-action="receive-open" class="btn-primary"><i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Nhập hàng</button>
+            <button type="button" data-action="issue-open" class="btn-ghost"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Xuất dùng / Hư hỏng</button>
+            <button type="button" data-action="rental-new" class="btn-soft-sky"><i class="fa-solid fa-file-signature" aria-hidden="true"></i> Hợp đồng thuê xe</button>
+          </div>
+          <div id="dashStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6 items-start">
+            <div class="card xl:col-span-2">
+              <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-truck-fast text-pink-600" aria-hidden="true"></i> Đơn cần giao</h3><a href="#orders" class="text-xs font-bold text-emerald-700">Tất cả đơn →</a></div>
+              <div id="dashDeliveries" class="divide-y divide-slate-100"></div>
+            </div>
+            <div class="space-y-4 md:space-y-6">
+              <div class="card">
+                <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-car-side text-blue-600" aria-hidden="true"></i> Xe đang cho thuê</h3><a href="#rentals" class="text-xs font-bold text-blue-700">Hợp đồng →</a></div>
+                <div id="dashRentals" class="divide-y divide-slate-100"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-triangle-exclamation text-rose-600" aria-hidden="true"></i> Sắp hết hàng</h3><a href="#inventory" class="text-xs font-bold text-emerald-700">Kho →</a></div>
+                <div id="dashLowStock" class="divide-y divide-slate-100"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-hourglass-half text-amber-600" aria-hidden="true"></i> Hoa tươi tồn lâu</h3></div>
+                <div id="dashAging" class="divide-y divide-slate-100"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== NGUYÊN LIỆU ===== -->
+        <section id="page-materials" data-page class="space-y-4" hidden>
+          <div class="card card-pad flex flex-col md:flex-row gap-2 md:items-center">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" aria-hidden="true"></i>
+              <label for="matSearch" class="sr-only">Tìm nguyên liệu</label>
+              <input type="search" id="matSearch" placeholder="Tìm theo mã, tên, màu, nhà cung cấp…" class="input pl-9">
+            </div>
+            <label for="matCategory" class="sr-only">Nhóm</label>
+            <select id="matCategory" class="input md:w-52"></select>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 whitespace-nowrap"><input type="checkbox" id="matShowInactive" class="accent-emerald-700"> Hiện cả mục ngừng dùng</label>
+            <button type="button" data-action="material-new" class="btn-primary whitespace-nowrap"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm nguyên liệu</button>
+          </div>
+          <div id="matCategoryChips" class="flex gap-2 overflow-x-auto pb-1"></div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="tbl min-w-[980px]">
+                <thead><tr>
+                  <th>Mã</th><th>Nguyên liệu</th><th>Nhóm</th><th>Quy cách</th>
+                  <th class="num">Giá mua</th><th class="num">Giá vốn / đơn vị dùng</th>
+                  <th class="num">Tồn kho</th><th class="num">Giá trị tồn</th><th class="text-center">Thao tác</th>
+                </tr></thead>
+                <tbody id="matTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== KHO HÀNG ===== -->
+        <section id="page-inventory" data-page class="space-y-4" hidden>
+          <div id="invStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div class="card px-4 flex gap-5 overflow-x-auto" role="tablist" aria-label="Kho hàng">
+            <button type="button" role="tab" class="step-tab" data-action="inv-tab" data-tab="stock" id="invTab-stock">Tồn kho</button>
+            <button type="button" role="tab" class="step-tab" data-action="inv-tab" data-tab="history" id="invTab-history">Lịch sử nhập – xuất</button>
+            <button type="button" role="tab" class="step-tab" data-action="inv-tab" data-tab="count" id="invTab-count">Kiểm kê</button>
+          </div>
+
+          <div id="invPanel-stock" data-inv-panel class="space-y-3">
+            <div class="card card-pad flex flex-col md:flex-row gap-2 md:items-center">
+              <label for="invSearch" class="sr-only">Tìm</label>
+              <input type="search" id="invSearch" placeholder="Tìm nguyên liệu…" class="input flex-1">
+              <label for="invCategory" class="sr-only">Nhóm</label>
+              <select id="invCategory" class="input md:w-52"></select>
+              <label class="flex items-center gap-1.5 text-xs font-bold text-rose-700 whitespace-nowrap"><input type="checkbox" id="invLowOnly" class="accent-rose-600"> Chỉ hàng sắp hết</label>
+              <button type="button" data-action="receive-open" class="btn-primary whitespace-nowrap"><i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Nhập hàng</button>
+              <button type="button" data-action="issue-open" class="btn-ghost whitespace-nowrap"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Xuất / Hư hỏng</button>
+            </div>
+            <div class="card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="tbl min-w-[980px]">
+                  <thead><tr>
+                    <th>Nguyên liệu</th><th>Nhóm</th><th class="num">Tồn (đơn vị dùng)</th><th class="num">Quy ra đơn vị mua</th>
+                    <th class="num">Giá trị tồn</th><th class="text-center">Lô đang còn</th><th class="text-center">Tình trạng</th><th class="text-center">Thao tác</th>
+                  </tr></thead>
+                  <tbody id="invTable"></tbody>
+                </table>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500 px-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Hệ thống xuất kho theo nguyên tắc <strong>nhập trước – xuất trước (FIFO)</strong>: khi bán, dùng hoặc báo hư, số lượng được trừ từ lô nhập sớm nhất, giá vốn tính đúng theo giá của từng lô.</p>
+          </div>
+
+          <div id="invPanel-history" data-inv-panel class="space-y-3" hidden>
+            <form id="histFilter" class="card card-pad grid grid-cols-2 md:grid-cols-5 gap-2 items-end">
+              <div><label for="histFrom" class="field-label">Từ ngày</label><input type="date" id="histFrom" class="input"></div>
+              <div><label for="histTo" class="field-label">Đến ngày</label><input type="date" id="histTo" class="input"></div>
+              <div><label for="histKind" class="field-label">Loại</label>
+                <select id="histKind" class="input"><option value="">Tất cả</option><option value="in">Nhập hàng</option><option value="sale">Xuất bán</option><option value="use">Xuất dùng</option><option value="waste">Hư hỏng</option><option value="adjust_in,adjust_out">Kiểm kê</option></select></div>
+              <div><label for="histMaterial" class="field-label">Nguyên liệu</label><select id="histMaterial" class="input"></select></div>
+              <button type="submit" class="btn-dark col-span-2 md:col-span-1"><i class="fa-solid fa-filter" aria-hidden="true"></i> Xem</button>
+            </form>
+            <div class="card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="tbl min-w-[900px]">
+                  <thead><tr><th>Ngày</th><th>Loại</th><th>Nguyên liệu</th><th class="num">Số lượng</th><th class="num">Đơn giá vốn</th><th class="num">Giá trị</th><th>Chứng từ / ghi chú</th><th></th></tr></thead>
+                  <tbody id="histTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="invPanel-count" data-inv-panel class="space-y-3" hidden>
+            <div class="card card-pad text-xs text-slate-600 leading-relaxed">
+              <i class="fa-solid fa-clipboard-check text-emerald-600" aria-hidden="true"></i>
+              Đếm thực tế rồi nhập số lượng vào cột <strong>“Thực tế”</strong>. Bấm <strong>Cập nhật</strong>: thiếu so với sổ sẽ ghi “Kiểm kê – thiếu” (trừ theo FIFO), dư sẽ ghi “Kiểm kê – dư” theo giá lô gần nhất.
+            </div>
+            <div class="card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="tbl min-w-[760px]">
+                  <thead><tr><th>Nguyên liệu</th><th>Nhóm</th><th class="num">Theo sổ</th><th class="num">Thực tế</th><th class="num">Chênh lệch</th><th></th></tr></thead>
+                  <tbody id="countTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== MẪU SẢN PHẨM ===== -->
+        <section id="page-products" data-page class="space-y-4" hidden>
+          <div class="card card-pad flex flex-col md:flex-row gap-2 md:items-center">
+            <label for="prodSearch" class="sr-only">Tìm mẫu</label>
+            <input type="search" id="prodSearch" placeholder="Tìm mã, tên mẫu…" class="input flex-1">
+            <label for="prodCategory" class="sr-only">Nhóm</label>
+            <select id="prodCategory" class="input md:w-52"></select>
+            <button type="button" data-action="product-new" class="btn-primary whitespace-nowrap"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo mẫu mới</button>
+          </div>
+          <div id="prodGrid" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ===== ĐƠN HÀNG ===== -->
+        <section id="page-orders" data-page class="space-y-4" hidden>
+          <div id="orderStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div class="card card-pad flex flex-col lg:flex-row gap-2 lg:items-center">
+            <label for="orderSearch" class="sr-only">Tìm đơn</label>
+            <input type="search" id="orderSearch" placeholder="Tìm mã đơn, tên / SĐT khách, người nhận…" class="input flex-1">
+            <label for="orderMonth" class="sr-only">Tháng</label>
+            <input type="month" id="orderMonth" class="input lg:w-44">
+            <label for="orderStatusFilter" class="sr-only">Trạng thái</label>
+            <select id="orderStatusFilter" class="input lg:w-44"></select>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-sky-700 whitespace-nowrap"><input type="checkbox" id="orderDebtOnly" class="accent-sky-600"> Còn nợ</label>
+            <button type="button" data-action="order-new" class="btn bg-pink-700 hover:bg-pink-600 text-white shadow whitespace-nowrap"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Tạo đơn</button>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="tbl min-w-[1050px]">
+                <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Giao</th><th>Khách hàng</th><th>Sản phẩm</th><th class="num">Tổng</th><th class="num">Còn phải thu</th><th class="num">Lãi tạm tính</th><th class="text-center">Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
+                <tbody id="orderTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== THU CHI ===== -->
+        <section id="page-cash" data-page class="space-y-4" hidden>
+          <div class="card card-pad flex flex-col md:flex-row gap-2 md:items-center">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="cash-month" data-step="-1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng trước"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+              <label for="cashMonth" class="sr-only">Tháng</label>
+              <input type="month" id="cashMonth" class="input w-auto font-bold">
+              <button type="button" data-action="cash-month" data-step="1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng sau"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <label for="cashFilter" class="sr-only">Loại</label>
+            <select id="cashFilter" class="input md:w-44"><option value="">Thu và chi</option><option value="thu">Chỉ thu</option><option value="chi">Chỉ chi</option></select>
+            <div class="flex-1"></div>
+            <button type="button" data-action="cash-new" data-kind="thu" class="btn-soft-emerald"><i class="fa-solid fa-plus" aria-hidden="true"></i> Khoản thu</button>
+            <button type="button" data-action="cash-new" data-kind="chi" class="btn-soft-rose"><i class="fa-solid fa-minus" aria-hidden="true"></i> Khoản chi</button>
+          </div>
+          <div id="cashStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+            <div class="card overflow-hidden xl:col-span-2">
+              <div class="overflow-x-auto">
+                <table class="tbl min-w-[640px]">
+                  <thead><tr><th>Ngày</th><th>Danh mục</th><th>Nội dung</th><th class="num">Số tiền</th><th></th></tr></thead>
+                  <tbody id="cashTable"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card card-pad space-y-2" id="cashByCategory"></div>
+          </div>
+        </section>
+
+        <!-- ===== BÁO CÁO ===== -->
+        <section id="page-reports" data-page class="space-y-4 md:space-y-6" hidden>
+          <div class="card card-pad flex flex-wrap gap-2 items-center">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="report-month" data-step="-1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng trước"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+              <label for="reportMonth" class="sr-only">Tháng báo cáo</label>
+              <input type="month" id="reportMonth" class="input w-auto font-bold">
+              <button type="button" data-action="report-month" data-step="1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng sau"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <div class="flex-1"></div>
+            <button type="button" data-action="report-print" class="btn-ghost"><i class="fa-solid fa-print" aria-hidden="true"></i> In báo cáo</button>
+            <button type="button" data-action="report-excel" class="btn-primary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Xuất Excel</button>
+          </div>
+          <div id="reportStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6 items-start">
+            <div class="card card-pad space-y-2"><h3 class="card-title border-b border-slate-100 pb-2">Kết quả kinh doanh (lãi / lỗ)</h3><div id="reportPnl" class="text-xs"></div></div>
+            <div class="space-y-4 md:space-y-6">
+              <div class="card card-pad space-y-2"><h3 class="card-title border-b border-slate-100 pb-2">Dòng tiền trong tháng</h3><div id="reportCash" class="text-xs"></div></div>
+              <div class="card card-pad space-y-2"><h3 class="card-title border-b border-slate-100 pb-2">Mẫu bán chạy</h3><div id="reportTop" class="text-xs"></div></div>
+            </div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="card-head flex-wrap gap-2">
+              <h3 class="card-title">Nhập – xuất – tồn nguyên liệu</h3>
+              <div class="flex gap-2 items-center">
+                <label for="reportCategory" class="sr-only">Nhóm</label>
+                <select id="reportCategory" class="input py-1.5 w-auto"></select>
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 whitespace-nowrap"><input type="checkbox" id="reportHideZero" class="accent-emerald-700" checked> Ẩn dòng không phát sinh</label>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="tbl min-w-[1100px]">
+                <thead>
+                  <tr><th rowspan="2">Nguyên liệu</th><th rowspan="2">ĐVT</th><th colspan="2" class="text-center border-l border-slate-200">Tồn đầu</th><th colspan="2" class="text-center border-l border-slate-200">Nhập</th><th colspan="2" class="text-center border-l border-slate-200">Xuất bán</th><th colspan="2" class="text-center border-l border-slate-200">Dùng + hư + kiểm kê</th><th colspan="2" class="text-center border-l border-slate-200">Tồn cuối</th></tr>
+                  <tr><th class="num border-l border-slate-200">SL</th><th class="num">Giá trị</th><th class="num border-l border-slate-200">SL</th><th class="num">Giá trị</th><th class="num border-l border-slate-200">SL</th><th class="num">Giá trị</th><th class="num border-l border-slate-200">SL</th><th class="num">Giá trị</th><th class="num border-l border-slate-200">SL</th><th class="num">Giá trị</th></tr>
+                </thead>
+                <tbody id="reportStock"></tbody>
+                <tfoot id="reportStockFoot" class="bg-slate-50 font-black text-xs"></tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="card-head"><h3 class="card-title">Công nợ khách hàng (tất cả các tháng)</h3></div>
+            <div id="reportDebts" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- ===== KẾ HOẠCH ===== -->
+        <section id="page-planning" data-page class="space-y-4 md:space-y-6" hidden>
+          <div class="card card-pad space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="plan-move" data-step="-1" class="btn-ghost w-9 h-9 p-0" aria-label="Kỳ trước"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                <button type="button" data-action="plan-today" class="btn-soft-emerald h-9">Kỳ hiện tại</button>
+                <button type="button" data-action="plan-move" data-step="1" class="btn-ghost w-9 h-9 p-0" aria-label="Kỳ sau"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                <h3 id="plan_period_title" class="text-sm md:text-base font-black text-slate-900 ml-2"></h3>
+              </div>
+              <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Loại kỳ">
+                <button type="button" class="seg" data-action="plan-mode" data-mode="week">Tuần</button>
+                <button type="button" class="seg" data-action="plan-mode" data-mode="month">Tháng</button>
+                <button type="button" class="seg" data-action="plan-mode" data-mode="year">Năm</button>
+              </div>
+            </div>
+            <div class="h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true"><div id="plan_progress_bar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div></div>
+            <p class="text-xs text-slate-500"><span id="plan_stat_total">0</span> việc · <span id="plan_stat_done">0</span> đã xong · <span id="plan_stat_doing">0</span> đang làm · tiến độ <strong id="plan_stat_progress">0%</strong></p>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 md:gap-6 items-start">
+            <form id="planForm" class="xl:col-span-4 card card-pad space-y-3 xl:sticky xl:top-0" novalidate>
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 id="plan_form_heading" class="card-title">Thêm công việc</h3>
+                <button type="button" data-action="plan-reset" class="text-[11px] font-bold text-slate-500 hover:text-slate-800">Làm mới</button>
+              </div>
+              <input type="hidden" id="plan_edit_id">
+              <div><label for="plan_due_date" class="field-label">Ngày thực hiện / hạn</label><input type="date" id="plan_due_date" class="input input-strong" required></div>
+              <div><label for="plan_title" class="field-label">Công việc</label><input type="text" id="plan_title" maxlength="200" class="input input-strong" required></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label for="plan_category" class="field-label">Nhóm</label><select id="plan_category" class="input"><option>Sản xuất mẫu</option><option>Chụp ảnh / nội dung</option><option>Mua hàng</option><option>Bán hàng</option><option>Kho</option><option>Tài chính</option><option>Quản trị</option><option>Khác</option></select></div>
+                <div><label for="plan_priority" class="field-label">Ưu tiên</label><select id="plan_priority" class="input"><option>Cao</option><option selected>Vừa</option><option>Thấp</option></select></div>
+              </div>
+              <div><label for="plan_status" class="field-label">Trạng thái</label><select id="plan_status" class="input"><option>Chưa làm</option><option>Đang làm</option><option>Hoàn tất</option><option>Tạm hoãn</option></select></div>
+              <div><label for="plan_details" class="field-label">Chi tiết</label><textarea id="plan_details" rows="5" class="input leading-relaxed resize-y"></textarea></div>
+              <div class="flex gap-2">
+                <button type="submit" id="plan_save_btn" class="btn-primary flex-1 py-2.5">Lưu công việc</button>
+                <button type="button" id="plan_cancel_btn" data-action="plan-reset" class="btn-ghost py-2.5" hidden>Hủy</button>
+              </div>
+            </form>
+            <div class="xl:col-span-8 space-y-3">
+              <div class="card p-3 flex flex-col sm:flex-row gap-2">
+                <label for="plan_search" class="sr-only">Tìm</label>
+                <input type="search" id="plan_search" placeholder="Tìm công việc…" class="input flex-1">
+                <label for="plan_status_filter" class="sr-only">Trạng thái</label>
+                <select id="plan_status_filter" class="input sm:w-44"><option value="">Tất cả trạng thái</option><option>Chưa làm</option><option>Đang làm</option><option>Hoàn tất</option><option>Tạm hoãn</option></select>
+              </div>
+              <div id="plan_items_box" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== CHO THUÊ XE: HỢP ĐỒNG ===== -->
+        <section id="page-rentals" data-page class="space-y-4" hidden>
+          <div id="rentStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div class="card card-pad flex flex-col lg:flex-row gap-2 lg:items-center">
+            <label for="rentSearch" class="sr-only">Tìm hợp đồng</label>
+            <input type="search" id="rentSearch" placeholder="Tìm mã HĐ, tên / SĐT / CCCD khách, biển số…" class="input flex-1">
+            <label for="rentStatusFilter" class="sr-only">Trạng thái</label>
+            <select id="rentStatusFilter" class="input lg:w-60"></select>
+            <label for="rentMonth" class="sr-only">Tháng</label>
+            <input type="month" id="rentMonth" class="input lg:w-44" title="Lọc hợp đồng có ngày thuê trong tháng">
+            <button type="button" data-action="rental-new" class="btn-primary whitespace-nowrap"><i class="fa-solid fa-file-signature" aria-hidden="true"></i> Lập hợp đồng</button>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="tbl min-w-[1150px]">
+                <thead><tr><th>Mã HĐ</th><th>Xe</th><th>Khách thuê</th><th>Thời gian thuê</th><th class="num">Tổng tiền</th><th class="num">Đã thu</th><th class="num">Còn nợ</th><th class="num">Tiền cọc</th><th class="text-center">Trạng thái</th><th class="text-right">Thao tác</th></tr></thead>
+                <tbody id="rentTable"></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 px-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Tiền thuê xe được theo dõi <strong>riêng</strong>, không cộng vào sổ Thu chi và báo cáo lãi lỗ của cửa hàng hoa. Tiền cọc là tiền giữ hộ khách, không tính doanh thu.</p>
+        </section>
+
+        <!-- ===== CHO THUÊ XE: DANH SÁCH XE ===== -->
+        <section id="page-vehicles" data-page class="space-y-4" hidden>
+          <div class="card card-pad flex flex-wrap gap-2 items-center">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="vcost-month" data-step="-1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng trước"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+              <label for="vcostMonth" class="sr-only">Tháng</label>
+              <input type="month" id="vcostMonth" class="input w-auto font-bold">
+              <button type="button" data-action="vcost-month" data-step="1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng sau"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 whitespace-nowrap"><input type="checkbox" id="vehShowStopped" class="accent-blue-700"> Hiện cả xe ngừng cho thuê</label>
+            <div class="flex-1"></div>
+            <button type="button" data-action="vcost-new" class="btn-soft-rose"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Ghi chi phí xe</button>
+            <button type="button" data-action="vehicle-new" class="btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm xe</button>
+          </div>
+          <div id="vehGrid" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4"></div>
+          <div class="card overflow-hidden">
+            <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-screwdriver-wrench text-rose-600" aria-hidden="true"></i> Chi phí xe trong tháng</h3><strong id="vcostTotal" class="text-rose-600 text-sm tabular-nums"></strong></div>
+            <div class="overflow-x-auto">
+              <table class="tbl min-w-[640px]">
+                <thead><tr><th>Ngày</th><th>Xe</th><th>Loại chi phí</th><th>Ghi chú</th><th class="num">Số tiền</th><th></th></tr></thead>
+                <tbody id="vcostTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== CHO THUÊ XE: BÁO CÁO ===== -->
+        <section id="page-rental-report" data-page class="space-y-4 md:space-y-6" hidden>
+          <div class="card card-pad flex flex-wrap gap-2 items-center">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="rr-month" data-step="-1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng trước"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+              <label for="rrMonth" class="sr-only">Tháng báo cáo</label>
+              <input type="month" id="rrMonth" class="input w-auto font-bold">
+              <button type="button" data-action="rr-month" data-step="1" class="btn-ghost w-9 h-9 p-0" aria-label="Tháng sau"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <div class="flex-1"></div>
+            <button type="button" data-action="rr-print" class="btn-ghost"><i class="fa-solid fa-print" aria-hidden="true"></i> In báo cáo</button>
+            <button type="button" data-action="rr-excel" class="btn-primary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Xuất Excel</button>
+          </div>
+          <div id="rrStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6 items-start">
+            <div class="card overflow-hidden xl:col-span-2">
+              <div class="card-head"><h3 class="card-title">Theo từng xe</h3></div>
+              <div class="overflow-x-auto">
+                <table class="tbl min-w-[720px]">
+                  <thead><tr><th>Xe</th><th class="num">Số HĐ</th><th class="num">Ngày cho thuê</th><th>Công suất</th><th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">Lãi</th></tr></thead>
+                  <tbody id="rrVehicles"></tbody>
+                  <tfoot id="rrVehiclesFoot" class="bg-slate-50 font-black text-xs"></tfoot>
+                </table>
+              </div>
+            </div>
+            <div class="card card-pad space-y-2"><h3 class="card-title border-b border-slate-100 pb-2">Chi phí theo loại</h3><div id="rrCosts" class="space-y-2"></div></div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="card-head"><h3 class="card-title">Hợp đồng có ngày thuê trong tháng</h3></div>
+            <div class="overflow-x-auto">
+              <table class="tbl min-w-[1050px]">
+                <thead><tr><th>Mã HĐ</th><th>Xe</th><th>Khách</th><th>Thời gian</th><th class="num">Ngày trong tháng</th><th class="num">Tổng HĐ</th><th class="num">Doanh thu tháng</th><th class="num">Đã thu</th><th class="num">Còn nợ</th><th class="text-center">Trạng thái</th></tr></thead>
+                <tbody id="rrContracts"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="card-head"><h3 class="card-title">Công nợ thuê xe (tất cả các tháng)</h3></div>
+            <div id="rrDebts" class="divide-y divide-slate-100"></div>
+          </div>
+          <p class="text-[11px] text-slate-500 px-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <strong>Doanh thu tháng</strong> được chia theo số ngày thuê: hợp đồng 10 ngày từ 25/11 đến 05/12 tính 6 ngày vào tháng 11 và 4 ngày vào tháng 12. <strong>Tiền thực thu</strong> là số tiền khách đã trả trong tháng.</p>
+        </section>
+
+        <!--@CALCULATOR@-->
+        <!--@GUIDE@-->
+
+        <!-- ===== CÀI ĐẶT ===== -->
+        <section id="page-settings" data-page class="space-y-4 md:space-y-6" hidden>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6 items-start">
+            <form id="shopForm" class="card card-pad space-y-3" novalidate>
+              <h3 class="card-title border-b border-slate-100 pb-2"><i class="fa-solid fa-store text-emerald-600" aria-hidden="true"></i> Thông tin cửa hàng (in trên bill)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div><label for="set_shopName" class="field-label">Tên cửa hàng</label><input id="set_shopName" data-set="shopName" class="input input-strong" maxlength="80"></div>
+                <div><label for="set_slogan" class="field-label">Dòng giới thiệu</label><input id="set_slogan" data-set="slogan" class="input" maxlength="120"></div>
+                <div><label for="set_phone" class="field-label">Số điện thoại / Zalo</label><input id="set_phone" data-set="phone" class="input" maxlength="40"></div>
+                <div><label for="set_taxCode" class="field-label">Mã số thuế (không bắt buộc)</label><input id="set_taxCode" data-set="taxCode" class="input" maxlength="30"></div>
+                <div class="sm:col-span-2"><label for="set_address" class="field-label">Địa chỉ</label><input id="set_address" data-set="address" class="input" maxlength="200"></div>
+                <div><label for="set_bankCode" class="field-label">Ngân hàng (mã VietQR, VD: MB, VCB, TCB, ACB)</label><input id="set_bankCode" data-set="bankCode" class="input uppercase" maxlength="20"></div>
+                <div><label for="set_bankAccount" class="field-label">Số tài khoản</label><input id="set_bankAccount" data-set="bankAccount" class="input" maxlength="30"></div>
+                <div class="sm:col-span-2"><label for="set_bankName" class="field-label">Tên chủ tài khoản</label><input id="set_bankName" data-set="bankName" class="input uppercase" maxlength="80"></div>
+              </div>
+              <h4 class="text-xs font-black text-slate-700 uppercase pt-2">Hợp đồng thuê xe</h4>
+              <div class="grid grid-cols-1 gap-2.5">
+                <div><label for="set_ownerName" class="field-label">Người đại diện bên cho thuê (ký hợp đồng)</label><input id="set_ownerName" data-set="ownerName" class="input" maxlength="80"></div>
+                <div><label for="set_rentalTerms" class="field-label">Điều khoản in trên hợp đồng (mỗi dòng một điều; để trống = dùng mẫu có sẵn)</label><textarea id="set_rentalTerms" data-set="rentalTerms" rows="5" class="input leading-relaxed" maxlength="4000"></textarea></div>
+              </div>
+              <h4 class="text-xs font-black text-slate-700 uppercase pt-2">Thông số tính giá</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div><label for="set_wageHour" class="field-label">Công thợ (đ/giờ)</label><input type="number" min="0" id="set_wageHour" data-set="wageHour" class="input"></div>
+                <div><label for="set_targetMargin" class="field-label">Biên lãi mục tiêu (%)</label><input type="number" min="0" max="95" id="set_targetMargin" data-set="targetMargin" class="input"></div>
+                <div><label for="set_freshDays" class="field-label">Cảnh báo hoa tươi tồn (ngày)</label><input type="number" min="1" id="set_freshDays" data-set="freshDays" class="input"></div>
+              </div>
+              <div class="flex justify-end"><button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu thông tin</button></div>
+            </form>
+
+            <div class="space-y-4 md:space-y-6">
+              <form id="passwordForm" class="card card-pad space-y-3" novalidate>
+                <h3 class="card-title border-b border-slate-100 pb-2"><i class="fa-solid fa-key text-emerald-600" aria-hidden="true"></i> Đổi mật khẩu</h3>
+                <input type="text" name="username" autocomplete="username" value="tramdang" hidden aria-hidden="true">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div><label for="pw_current" class="field-label">Mật khẩu hiện tại</label><input type="password" id="pw_current" autocomplete="current-password" maxlength="64" class="input input-strong"></div>
+                  <div><label for="pw_new" class="field-label">Mật khẩu mới (≥ 4 ký tự)</label><input type="password" id="pw_new" autocomplete="new-password" maxlength="64" class="input input-strong"></div>
+                  <div><label for="pw_confirm" class="field-label">Nhập lại mật khẩu mới</label><input type="password" id="pw_confirm" autocomplete="new-password" maxlength="64" class="input input-strong"></div>
+                </div>
+                <p class="text-[11px] text-slate-500">Mật khẩu dùng chung cho mọi máy: đổi ở đây là điện thoại, máy tính khác đều phải dùng mật khẩu mới.</p>
+                <div class="flex justify-end"><button type="submit" class="btn-dark">Đổi mật khẩu</button></div>
+              </form>
+
+              <div class="card card-pad space-y-3">
+                <h3 class="card-title border-b border-slate-100 pb-2"><i class="fa-solid fa-shield-halved text-emerald-600" aria-hidden="true"></i> Bảo mật trên máy này</h3>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label for="set_autoLock" class="text-xs font-semibold text-slate-600">Tự khóa khi không thao tác:</label>
+                  <select id="set_autoLock" class="input w-auto py-2"><option value="5">5 phút</option><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">60 phút</option><option value="0">Không tự khóa</option></select>
+                </div>
+                <button type="button" data-action="logout" class="btn-soft-rose"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Đăng xuất khỏi máy này</button>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        </div>
+      </main>
+
+      <!-- Thanh điều hướng điện thoại -->
+      <nav id="mobileNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 flex pb-[env(safe-area-inset-bottom)] no-print" aria-label="Điều hướng">
+        <a href="#dashboard" class="bottom-tab" data-nav="dashboard"><i class="fa-solid fa-gauge" aria-hidden="true"></i>Tổng quan</a>
+        <a href="#orders" class="bottom-tab" data-nav="orders"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Đơn hàng</a>
+        <a href="#inventory" class="bottom-tab relative" data-nav="inventory"><i class="fa-solid fa-warehouse" aria-hidden="true"></i>Kho<span class="absolute top-1 right-[22%] min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] leading-4 text-center" data-low-badge hidden></span></a>
+        <a href="#rentals" class="bottom-tab relative" data-nav="rentals"><i class="fa-solid fa-car-side" aria-hidden="true"></i>Thuê xe<span class="absolute top-1 right-[22%] min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] leading-4 text-center" data-rent-badge hidden></span></a>
+        <button type="button" class="bottom-tab" data-action="menu-open"><i class="fa-solid fa-bars" aria-hidden="true"></i>Thêm</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ================= HỘP THOẠI ================= -->
+  <dialog id="menuDialog" class="modal sm:max-w-md" aria-label="Menu">
+    <div class="modal-head"><h3 class="card-title">Menu</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    <div class="modal-body" id="menuBody"></div>
+  </dialog>
+
+  <dialog id="materialDialog" class="modal sm:max-w-2xl" aria-labelledby="materialTitle">
+    <form id="materialForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="materialTitle" class="card-title">Nguyên liệu</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="mat_id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label for="mat_category" class="field-label">Nhóm nguyên liệu</label><input id="mat_category" list="catList" class="input input-strong" maxlength="60" required><datalist id="catList"></datalist></div>
+          <div><label for="mat_name" class="field-label">Tên nguyên liệu</label><input id="mat_name" class="input input-strong" maxlength="120" placeholder="VD: Hồng Ecuador, Giấy kraft, Ruy băng lụa…" required></div>
+          <div><label for="mat_variant" class="field-label">Màu / loại / kích thước</label><input id="mat_variant" class="input" maxlength="80" placeholder="VD: Đỏ, 2.5cm, 60×60…"></div>
+          <div><label for="mat_supplier" class="field-label">Nhà cung cấp</label><input id="mat_supplier" list="supplierList" class="input" maxlength="120"><datalist id="supplierList"></datalist></div>
+        </div>
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-3">
+          <p class="text-xs font-black text-emerald-900 uppercase">Đơn vị & quy đổi</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
+            <div><label for="mat_purchase_unit" class="field-label">Đơn vị mua</label><input id="mat_purchase_unit" list="unitList" class="input input-strong bg-white" maxlength="20" required></div>
+            <div><label for="mat_purchase_price" class="field-label">Giá mua / đơn vị mua (đ)</label><input type="number" min="0" id="mat_purchase_price" class="input input-strong bg-white text-right"></div>
+            <div><label for="mat_conversion" class="field-label" id="mat_conversion_label">1 đơn vị mua = ? đơn vị dùng</label><input type="number" min="0.001" step="0.001" id="mat_conversion" class="input input-strong bg-white text-center" required></div>
+            <div><label for="mat_use_unit" class="field-label">Đơn vị dùng (xuất kho)</label><input id="mat_use_unit" list="unitList" class="input input-strong bg-white" maxlength="20" required></div>
+          </div>
+          <datalist id="unitList"></datalist>
+          <p id="mat_preview" class="text-xs text-emerald-900 font-semibold"></p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label for="mat_min_stock" class="field-label" id="mat_min_label">Tồn tối thiểu (đơn vị dùng)</label><input type="number" min="0" step="0.001" id="mat_min_stock" class="input"></div>
+          <div id="mat_opening_box"><label for="mat_opening" class="field-label" id="mat_opening_label">Tồn hiện có khi tạo (đơn vị mua)</label><input type="number" min="0" step="0.001" id="mat_opening" class="input" placeholder="0"></div>
+        </div>
+        <div><label for="mat_note" class="field-label">Ghi chú</label><input id="mat_note" class="input" maxlength="200"></div>
+        <label class="flex items-center gap-2 text-xs text-slate-600" id="mat_active_box"><input type="checkbox" id="mat_inactive" class="accent-rose-600"> Ngừng sử dụng (ẩn khỏi danh sách chọn, vẫn giữ lịch sử)</label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-soft-rose mr-auto" data-action="material-delete" id="mat_delete_btn" hidden><i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa</button>
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="receiveDialog" class="modal sm:max-w-4xl" aria-labelledby="receiveTitle">
+    <form id="receiveForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="receiveTitle" class="card-title"><i class="fa-solid fa-truck-ramp-box text-emerald-600" aria-hidden="true"></i> Phiếu nhập hàng</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label for="rcv_date" class="field-label">Ngày nhập</label><input type="date" id="rcv_date" class="input" required></div>
+          <div><label for="rcv_supplier" class="field-label">Nhà cung cấp (nếu khác mặc định)</label><input id="rcv_supplier" list="supplierList" class="input" maxlength="120"></div>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:pt-6"><input type="checkbox" id="rcv_pay" class="accent-emerald-700" checked> Ghi khoản chi vào sổ thu chi</label>
+        </div>
+        <div class="space-y-2" id="rcv_lines"></div>
+        <button type="button" data-action="rcv-add-line" class="btn-ghost btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm dòng</button>
+        <div><label for="rcv_note" class="field-label">Ghi chú phiếu</label><input id="rcv_note" class="input" maxlength="200"></div>
+      </div>
+      <div class="modal-foot items-center">
+        <p class="mr-auto text-sm">Tổng tiền: <strong id="rcv_total" class="text-emerald-700 tabular-nums">0 ₫</strong></p>
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i> Nhập kho</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="issueDialog" class="modal sm:max-w-3xl" aria-labelledby="issueTitle">
+    <form id="issueForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="issueTitle" class="card-title"><i class="fa-solid fa-box-open text-amber-600" aria-hidden="true"></i> Xuất kho</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label for="iss_kind" class="field-label">Loại xuất</label>
+            <select id="iss_kind" class="input input-strong"><option value="use">Xuất dùng (làm mẫu, trang trí, tặng…)</option><option value="waste">Hư hỏng / hủy bỏ</option></select></div>
+          <div><label for="iss_date" class="field-label">Ngày</label><input type="date" id="iss_date" class="input" required></div>
+          <div><label for="iss_note" class="field-label">Lý do / ghi chú</label><input id="iss_note" class="input" maxlength="200" placeholder="VD: Hoa héo, gãy cành…"></div>
+        </div>
+        <div class="space-y-2" id="iss_lines"></div>
+        <button type="button" data-action="iss-add-line" class="btn-ghost btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm dòng</button>
+      </div>
+      <div class="modal-foot items-center">
+        <p class="mr-auto text-sm">Giá vốn xuất (FIFO): <strong id="iss_total" class="text-rose-600 tabular-nums">0 ₫</strong></p>
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn bg-amber-600 hover:bg-amber-500 text-white"><i class="fa-solid fa-check" aria-hidden="true"></i> Xác nhận xuất</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="lotsDialog" class="modal sm:max-w-3xl" aria-labelledby="lotsTitle">
+    <div class="modal-head"><h3 id="lotsTitle" class="card-title">Các lô đang còn</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    <div class="modal-body" id="lotsBody"></div>
+  </dialog>
+
+  <dialog id="productDialog" class="modal sm:max-w-4xl" aria-labelledby="productTitle">
+    <form id="productForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="productTitle" class="card-title">Mẫu sản phẩm</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="prod_id">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="sm:col-span-2"><label for="prod_name" class="field-label">Tên mẫu</label><input id="prod_name" class="input input-strong" maxlength="120" required placeholder="VD: Bó hồng đỏ 20 bông"></div>
+          <div><label for="prod_category" class="field-label">Nhóm</label><input id="prod_category" list="prodCatList" class="input" maxlength="60"><datalist id="prodCatList"></datalist></div>
+          <div><label for="prod_size" class="field-label">Size</label><input id="prod_size" list="sizeList" class="input" maxlength="40"><datalist id="sizeList"><option value="S"><option value="M"><option value="L"><option value="XL"><option value="Theo yêu cầu"></datalist></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1"><p class="field-label mb-0">Thành phần (đơn vị dùng)</p><button type="button" data-action="prod-add-line" class="btn-ghost btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm nguyên liệu</button></div>
+          <div class="space-y-2" id="prod_lines"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+          <div><label for="prod_minutes" class="field-label">Thời gian làm (phút)</label><input type="number" min="0" id="prod_minutes" class="input"></div>
+          <div><label for="prod_labor" class="field-label">Tiền công / mẫu (đ)</label><input type="number" min="0" id="prod_labor" class="input"></div>
+          <div><label for="prod_price" class="field-label text-slate-700">Giá bán (đ)</label><input type="number" min="0" id="prod_price" class="input font-black text-emerald-800 border-emerald-300 bg-emerald-50"></div>
+          <button type="button" data-action="prod-suggest" class="btn-soft-emerald">Dùng giá gợi ý</button>
+        </div>
+        <div id="prod_summary" class="rounded-2xl bg-slate-900 text-white p-4 text-xs space-y-1.5"></div>
+        <div><label for="prod_note" class="field-label">Ghi chú / mô tả</label><textarea id="prod_note" rows="2" class="input" maxlength="500"></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-soft-rose mr-auto" data-action="product-delete" id="prod_delete_btn" hidden><i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa</button>
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu mẫu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="orderDialog" class="modal sm:max-w-5xl" aria-labelledby="orderTitle">
+    <form id="orderForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="orderTitle" class="card-title"><i class="fa-solid fa-cart-plus text-pink-600" aria-hidden="true"></i> Tạo đơn hàng</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <fieldset class="rounded-2xl border border-slate-200 p-3 space-y-2.5">
+            <legend class="px-1 text-xs font-black text-slate-700 uppercase">Khách hàng</legend>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label for="ord_customer_name" class="field-label">Người đặt</label><input id="ord_customer_name" list="customerList" class="input input-strong" maxlength="120" required><datalist id="customerList"></datalist></div>
+              <div><label for="ord_customer_phone" class="field-label">SĐT người đặt</label><input id="ord_customer_phone" type="tel" class="input" maxlength="30"></div>
+              <div><label for="ord_receiver_name" class="field-label">Người nhận</label><input id="ord_receiver_name" class="input" maxlength="120"></div>
+              <div><label for="ord_receiver_phone" class="field-label">SĐT người nhận</label><input id="ord_receiver_phone" type="tel" class="input" maxlength="30"></div>
+              <div class="col-span-2"><label for="ord_address" class="field-label">Địa chỉ giao (để trống = nhận tại shop)</label><input id="ord_address" class="input" maxlength="250"></div>
+            </div>
+          </fieldset>
+          <fieldset class="rounded-2xl border border-slate-200 p-3 space-y-2.5">
+            <legend class="px-1 text-xs font-black text-slate-700 uppercase">Đơn hàng</legend>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div><label for="ord_order_date" class="field-label">Ngày đặt</label><input type="date" id="ord_order_date" class="input" required></div>
+              <div><label for="ord_delivery_date" class="field-label">Ngày giao</label><input type="date" id="ord_delivery_date" class="input"></div>
+              <div><label for="ord_delivery_time" class="field-label">Giờ giao</label><input id="ord_delivery_time" class="input" maxlength="30" placeholder="VD: 9h–10h"></div>
+              <div class="col-span-2"><label for="ord_channel" class="field-label">Kênh bán</label><select id="ord_channel" class="input"></select></div>
+              <div><label for="ord_fee_pct" class="field-label">Phí kênh (%)</label><input type="number" min="0" max="99" step="0.1" id="ord_fee_pct" class="input text-center"></div>
+              <div class="col-span-2 sm:col-span-3"><label for="ord_status" class="field-label">Trạng thái</label><select id="ord_status" class="input"></select></div>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="flex flex-wrap gap-2 items-center justify-between bg-slate-50 px-3 py-2 border-b border-slate-200">
+            <p class="text-xs font-black text-slate-700 uppercase">Sản phẩm trong đơn</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-action="ord-add" data-kind="product" class="btn-soft-emerald btn-sm"><i class="fa-solid fa-spa" aria-hidden="true"></i> Mẫu sản phẩm</button>
+              <button type="button" data-action="ord-add" data-kind="material" class="btn-soft-indigo btn-sm"><i class="fa-solid fa-seedling" aria-hidden="true"></i> Nguyên liệu / phối thêm</button>
+              <button type="button" data-action="ord-add" data-kind="service" class="btn-ghost btn-sm"><i class="fa-solid fa-hand-sparkles" aria-hidden="true"></i> Dịch vụ / khác</button>
+            </div>
+          </div>
+          <div id="ord_lines" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2.5">
+            <div><label for="ord_card_message" class="field-label">Lời nhắn thiệp</label><textarea id="ord_card_message" rows="2" class="input" maxlength="300"></textarea></div>
+            <div><label for="ord_note" class="field-label">Ghi chú nội bộ</label><input id="ord_note" class="input" maxlength="300"></div>
+          </div>
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div><label for="ord_discount" class="field-label">Giảm giá (đ)</label><input type="number" min="0" id="ord_discount" class="input bg-white text-right"></div>
+              <div><label for="ord_ship_fee" class="field-label">Phí ship thu khách (đ)</label><input type="number" min="0" id="ord_ship_fee" class="input bg-white text-right"></div>
+              <div><label for="ord_ship_cost" class="field-label">Shop trả ship (đ)</label><input type="number" min="0" id="ord_ship_cost" class="input bg-white text-right"></div>
+              <div><label for="ord_paid" class="field-label">Khách đã trả / cọc (đ)</label><input type="number" min="0" id="ord_paid" class="input bg-white text-right font-bold text-sky-700"></div>
+            </div>
+            <div id="ord_totals" class="border-t border-slate-200 pt-2 space-y-1"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn bg-pink-700 hover:bg-pink-600 text-white"><i class="fa-solid fa-check" aria-hidden="true"></i> Lưu đơn &amp; trừ kho</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="orderEditDialog" class="modal sm:max-w-2xl" aria-labelledby="orderEditTitle">
+    <form id="orderEditForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="orderEditTitle" class="card-title">Sửa thông tin đơn</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="oe_id">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label for="oe_customer_name" class="field-label">Người đặt</label><input id="oe_customer_name" class="input" maxlength="120" required></div>
+          <div><label for="oe_customer_phone" class="field-label">SĐT người đặt</label><input id="oe_customer_phone" class="input" maxlength="30"></div>
+          <div><label for="oe_receiver_name" class="field-label">Người nhận</label><input id="oe_receiver_name" class="input" maxlength="120"></div>
+          <div><label for="oe_receiver_phone" class="field-label">SĐT người nhận</label><input id="oe_receiver_phone" class="input" maxlength="30"></div>
+          <div class="col-span-2"><label for="oe_address" class="field-label">Địa chỉ giao</label><input id="oe_address" class="input" maxlength="250"></div>
+          <div><label for="oe_delivery_date" class="field-label">Ngày giao</label><input type="date" id="oe_delivery_date" class="input"></div>
+          <div><label for="oe_delivery_time" class="field-label">Giờ giao</label><input id="oe_delivery_time" class="input" maxlength="30"></div>
+          <div class="col-span-2"><label for="oe_card_message" class="field-label">Lời nhắn thiệp</label><textarea id="oe_card_message" rows="2" class="input" maxlength="300"></textarea></div>
+          <div class="col-span-2"><label for="oe_note" class="field-label">Ghi chú nội bộ</label><input id="oe_note" class="input" maxlength="300"></div>
+        </div>
+        <p class="text-[11px] text-slate-500">Muốn đổi sản phẩm / số lượng: hủy đơn (nguyên liệu tự hoàn kho) rồi tạo đơn mới.</p>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn-ghost" data-close>Hủy</button><button type="submit" class="btn-primary">Lưu</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="cashDialog" class="modal sm:max-w-lg" aria-labelledby="cashTitle">
+    <form id="cashForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="cashTitle" class="card-title">Khoản thu / chi</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label for="cash_kind" class="field-label">Loại</label><select id="cash_kind" class="input input-strong"><option value="thu">Thu (+)</option><option value="chi">Chi (−)</option></select></div>
+          <div><label for="cash_date" class="field-label">Ngày</label><input type="date" id="cash_date" class="input" required></div>
+          <div><label for="cash_category" class="field-label">Danh mục</label><input id="cash_category" list="cashCatList" class="input" maxlength="60" required><datalist id="cashCatList"></datalist></div>
+          <div><label for="cash_amount" class="field-label">Số tiền (đ)</label><input type="number" min="0" id="cash_amount" class="input input-strong text-right" required></div>
+          <div class="col-span-2"><label for="cash_note" class="field-label">Nội dung</label><input id="cash_note" class="input" maxlength="200"></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn-ghost" data-close>Hủy</button><button type="submit" class="btn-primary">Ghi sổ</button></div>
+    </form>
+  </dialog>
+
+  <!-- ===== CHO THUÊ XE: hộp thoại ===== -->
+  <dialog id="vehicleDialog" class="modal sm:max-w-2xl" aria-labelledby="vehicleTitle">
+    <form id="vehicleForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="vehicleTitle" class="card-title">Xe</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="veh_id">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div><label for="veh_plate" class="field-label">Biển số</label><input id="veh_plate" class="input input-strong uppercase" maxlength="20" placeholder="VD: 47A-123.45" required></div>
+          <div class="sm:col-span-2"><label for="veh_name" class="field-label">Hãng / dòng xe</label><input id="veh_name" class="input input-strong" maxlength="80" placeholder="VD: Toyota Vios, Honda Vision…"></div>
+          <div><label for="veh_kind" class="field-label">Loại</label><select id="veh_kind" class="input"></select></div>
+          <div><label for="veh_seats" class="field-label">Số chỗ</label><input type="number" min="1" id="veh_seats" class="input"></div>
+          <div><label for="veh_color" class="field-label">Màu</label><input id="veh_color" class="input" maxlength="30"></div>
+          <div><label for="veh_year" class="field-label">Năm sản xuất</label><input type="number" min="1950" max="2100" id="veh_year" class="input"></div>
+          <div><label for="veh_daily_price" class="field-label">Giá thuê / ngày (đ)</label><input type="number" min="0" id="veh_daily_price" class="input input-strong text-right"></div>
+          <div><label for="veh_monthly_price" class="field-label">Giá thuê / tháng (đ)</label><input type="number" min="0" id="veh_monthly_price" class="input input-strong text-right"></div>
+          <div class="col-span-2 sm:col-span-3"><label for="veh_status" class="field-label">Tình trạng</label>
+            <select id="veh_status" class="input"><option>Sẵn sàng</option><option>Bảo dưỡng</option><option>Ngừng cho thuê</option></select></div>
+          <div class="col-span-2 sm:col-span-3"><label for="veh_note" class="field-label">Ghi chú (hạn đăng kiểm, bảo hiểm…)</label><input id="veh_note" class="input" maxlength="300"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-soft-rose mr-auto" data-action="vehicle-delete" id="veh_delete_btn" hidden><i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa</button>
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="rentalDialog" class="modal sm:max-w-5xl" aria-labelledby="rentalTitle">
+    <form id="rentalForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="rentalTitle" class="card-title"><i class="fa-solid fa-file-signature text-blue-600" aria-hidden="true"></i> Hợp đồng thuê xe</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="rent_id">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <fieldset class="rounded-2xl border border-slate-200 p-3 space-y-2.5">
+            <legend class="px-1 text-xs font-black text-slate-700 uppercase">Khách thuê</legend>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label for="rent_customer_name" class="field-label">Họ tên</label><input id="rent_customer_name" list="rentCustomerList" class="input input-strong" maxlength="120" required><datalist id="rentCustomerList"></datalist></div>
+              <div><label for="rent_customer_phone" class="field-label">Số điện thoại</label><input id="rent_customer_phone" type="tel" class="input" maxlength="30"></div>
+              <div><label for="rent_customer_id_no" class="field-label">Số CCCD</label><input id="rent_customer_id_no" class="input" maxlength="30" inputmode="numeric"></div>
+              <div><label for="rent_customer_license" class="field-label">Giấy phép lái xe</label><input id="rent_customer_license" class="input" maxlength="40"></div>
+              <div class="col-span-2"><label for="rent_customer_address" class="field-label">Địa chỉ</label><input id="rent_customer_address" class="input" maxlength="250"></div>
+            </div>
+          </fieldset>
+          <fieldset class="rounded-2xl border border-slate-200 p-3 space-y-2.5">
+            <legend class="px-1 text-xs font-black text-slate-700 uppercase">Xe &amp; thời gian</legend>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="col-span-2"><label for="rent_vehicle_id" class="field-label">Xe cho thuê</label><select id="rent_vehicle_id" class="input input-strong" required></select></div>
+              <div><label for="rent_start_date" class="field-label">Ngày nhận xe</label><input type="date" id="rent_start_date" class="input" required></div>
+              <div><label for="rent_start_time" class="field-label">Giờ nhận</label><input id="rent_start_time" class="input" maxlength="20" placeholder="VD: 8h00"></div>
+              <div><label for="rent_end_date" class="field-label">Ngày trả xe</label><input type="date" id="rent_end_date" class="input" required></div>
+              <div><label for="rent_end_time" class="field-label">Giờ trả</label><input id="rent_end_time" class="input" maxlength="20" placeholder="VD: 8h00"></div>
+              <div><label for="rent_contract_date" class="field-label">Ngày ký hợp đồng</label><input type="date" id="rent_contract_date" class="input"></div>
+              <div><label for="rent_status" class="field-label">Trạng thái</label><select id="rent_status" class="input"></select></div>
+              <div><label for="rent_km_start" class="field-label">Km lúc giao</label><input type="number" min="0" id="rent_km_start" class="input"></div>
+              <div><label for="rent_km_end" class="field-label">Km lúc trả</label><input type="number" min="0" id="rent_km_end" class="input"></div>
+            </div>
+            <p id="rent_warning" class="text-[11px] font-bold text-rose-600" hidden></p>
+          </fieldset>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <fieldset class="rounded-2xl border border-blue-200 bg-blue-50/50 p-3 space-y-2.5">
+            <legend class="px-1 text-xs font-black text-blue-900 uppercase">Giá thuê</legend>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 items-end">
+              <div><label for="rent_price_unit" class="field-label">Tính theo</label><select id="rent_price_unit" class="input bg-white"><option value="ngày">Ngày</option><option value="tháng">Tháng</option></select></div>
+              <div><label for="rent_unit_price" class="field-label">Đơn giá (đ)</label><input type="number" min="0" id="rent_unit_price" class="input input-strong bg-white text-right"></div>
+              <div><label for="rent_qty" class="field-label">Số ngày / tháng</label><input type="number" min="0.01" step="0.01" id="rent_qty" class="input input-strong bg-white text-center"></div>
+              <div><label for="rent_extra_fee" class="field-label">Phụ phí (đ)</label><input type="number" min="0" id="rent_extra_fee" class="input bg-white text-right" placeholder="giao xe, tài xế…"></div>
+              <div><label for="rent_discount" class="field-label">Giảm giá (đ)</label><input type="number" min="0" id="rent_discount" class="input bg-white text-right"></div>
+              <button type="button" data-action="rent-suggest-qty" class="btn-ghost btn-sm">Tính số ngày theo lịch</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label for="rent_deposit" class="field-label">Tiền cọc (đ)</label><input type="number" min="0" id="rent_deposit" class="input bg-white text-right font-bold text-amber-700"></div>
+              <div><label for="rent_collateral" class="field-label">Giấy tờ / tài sản thế chấp</label><input id="rent_collateral" class="input bg-white" maxlength="200" placeholder="VD: CCCD gốc, xe máy 47B…"></div>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" id="rent_deposit_returned" class="accent-blue-700"> Đã hoàn cọc / trả giấy tờ cho khách</label>
+            <div id="rent_initial_box" class="grid grid-cols-2 gap-2.5 border-t border-blue-200 pt-2.5">
+              <div><label for="rent_initial_paid" class="field-label">Khách trả ngay khi ký (đ)</label><input type="number" min="0" id="rent_initial_paid" class="input bg-white text-right font-bold text-emerald-700"></div>
+              <div><label for="rent_initial_method" class="field-label">Hình thức</label><select id="rent_initial_method" class="input bg-white"><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
+            </div>
+          </fieldset>
+          <div class="space-y-3">
+            <div id="rent_totals" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs"></div>
+            <div id="rent_payments" hidden></div>
+            <div><label for="rent_note" class="field-label">Ghi chú</label><input id="rent_note" class="input" maxlength="500"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-soft-rose mr-auto" data-action="rental-delete" id="rent_delete_btn" hidden><i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa</button>
+        <button type="button" class="btn-ghost" data-close>Đóng</button>
+        <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu hợp đồng</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="returnDialog" class="modal sm:max-w-lg" aria-labelledby="returnTitle">
+    <form id="returnForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="returnTitle" class="card-title">Nhận lại xe</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="ret_id">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label for="ret_date" class="field-label">Ngày trả xe thực tế</label><input type="date" id="ret_date" class="input input-strong" required></div>
+          <div><label for="ret_km" class="field-label">Km lúc trả</label><input type="number" min="0" id="ret_km" class="input"></div>
+          <div><label for="ret_extra" class="field-label">Phụ phí phát sinh (đ)</label><input type="number" min="0" id="ret_extra" class="input text-right"></div>
+          <div><label for="ret_extra_note" class="field-label">Lý do phụ phí</label><input id="ret_extra_note" class="input" maxlength="200" placeholder="Trễ giờ, xăng, vệ sinh, trầy xước…"></div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" id="ret_recalc" class="accent-blue-700"> Tính lại số ngày thuê theo ngày trả thực tế (giá theo ngày)</label>
+        <label id="ret_deposit_box" class="flex items-center gap-2 text-xs font-bold text-amber-800"><input type="checkbox" id="ret_deposit_returned" class="accent-amber-600"> <span id="ret_deposit_text"></span></label>
+        <div id="ret_summary" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1"></div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn-ghost" data-close>Hủy</button><button type="submit" class="btn-primary"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> Xác nhận trả xe</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="rentPayDialog" class="modal sm:max-w-md" aria-labelledby="rentPayTitle">
+    <form id="rentPayForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="rentPayTitle" class="card-title">Thu tiền thuê xe</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="rpay_id">
+        <p id="rpay_info" class="text-xs text-slate-600"></p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label for="rpay_date" class="field-label">Ngày thu</label><input type="date" id="rpay_date" class="input" required></div>
+          <div><label for="rpay_amount" class="field-label">Số tiền (đ)</label><input type="number" min="0" id="rpay_amount" class="input input-strong text-right" required></div>
+          <div><label for="rpay_method" class="field-label">Hình thức</label><select id="rpay_method" class="input"><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
+          <div><label for="rpay_note" class="field-label">Ghi chú</label><input id="rpay_note" class="input" maxlength="200"></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn-ghost" data-close>Hủy</button><button type="submit" class="btn-primary">Ghi nhận</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="vehicleCostDialog" class="modal sm:max-w-lg" aria-labelledby="vehicleCostTitle">
+    <form id="vehicleCostForm" class="contents" novalidate>
+      <div class="modal-head"><h3 id="vehicleCostTitle" class="card-title">Ghi chi phí xe</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="col-span-2"><label for="vc_vehicle_id" class="field-label">Xe</label><select id="vc_vehicle_id" class="input input-strong"></select></div>
+          <div><label for="vc_date" class="field-label">Ngày</label><input type="date" id="vc_date" class="input" required></div>
+          <div><label for="vc_category" class="field-label">Loại chi phí</label><input id="vc_category" list="vcCatList" class="input" maxlength="60"><datalist id="vcCatList"></datalist></div>
+          <div><label for="vc_amount" class="field-label">Số tiền (đ)</label><input type="number" min="0" id="vc_amount" class="input input-strong text-right" required></div>
+          <div><label for="vc_note" class="field-label">Ghi chú</label><input id="vc_note" class="input" maxlength="200"></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn-ghost" data-close>Hủy</button><button type="submit" class="btn-primary">Ghi chi phí</button></div>
+    </form>
+  </dialog>
+
+  <!-- Hóa đơn -->
+  <div id="invoiceModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="invoiceTitle" hidden>
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[95dvh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 no-print">
+        <span id="invoiceTitle" class="font-bold text-sm text-slate-800"><i class="fa-solid fa-receipt text-emerald-600" aria-hidden="true"></i> Hóa đơn</span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="invoice-copy" class="btn-ghost btn-sm" title="Sao chép nội dung để gửi khách"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy</button>
+          <button type="button" data-action="invoice-print" class="btn-primary btn-sm"><i class="fa-solid fa-print" aria-hidden="true"></i> In bill</button>
+          <button type="button" data-action="invoice-close" class="btn-icon" aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div id="printableInvoice" class="text-xs leading-relaxed text-slate-800"></div>
+    </div>
+  </div>
+
+  <!-- Báo cáo in -->
+  <div id="printReport" hidden></div>
+
+  <dialog id="appDialog" class="rounded-2xl p-0 w-[min(92vw,420px)] shadow-2xl border border-slate-200">
+    <form method="dialog" class="p-5 space-y-4">
+      <h3 id="appDialogTitle" class="font-black text-sm text-slate-900"></h3>
+      <p id="appDialogMessage" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line"></p>
+      <input id="appDialogInput" type="number" step="any" class="input input-strong" hidden>
+      <div class="flex justify-end gap-2">
+        <button value="cancel" class="btn-ghost" id="appDialogCancel">Hủy</button>
+        <button value="ok" class="btn-primary" id="appDialogOk">Đồng ý</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toastRoot" class="fixed z-[70] bottom-20 lg:bottom-6 right-3 left-3 md:left-auto flex flex-col items-end gap-2 pointer-events-none" aria-live="polite"></div>
+
+  <script>/*@JS@*/</script>
+</body>
+</html>

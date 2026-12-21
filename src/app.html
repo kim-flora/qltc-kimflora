@@ -112,7 +112,8 @@
           <div id="dashStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6 items-start">
             <div class="card xl:col-span-2">
-              <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-truck-fast text-pink-600" aria-hidden="true"></i> Đơn cần giao</h3><a href="#orders" class="text-xs font-bold text-emerald-700">Tất cả đơn →</a></div>
+              <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-bell text-pink-600" aria-hidden="true"></i> Việc hôm nay</h3><a href="#orders" class="text-xs font-bold text-emerald-700">Tất cả đơn →</a></div>
+              <div id="dashTabs" class="flex flex-wrap gap-1.5 px-4 pt-3"></div>
               <div id="dashDeliveries" class="divide-y divide-slate-100"></div>
             </div>
             <div class="space-y-4 md:space-y-6">
@@ -603,7 +604,8 @@
               <div><label for="ord_delivery_time" class="field-label">Giờ giao</label><input id="ord_delivery_time" class="input" maxlength="30" placeholder="VD: 9h–10h"></div>
               <div class="col-span-2"><label for="ord_channel" class="field-label">Kênh bán</label><select id="ord_channel" class="input"></select></div>
               <div><label for="ord_fee_pct" class="field-label">Phí kênh (%)</label><input type="number" min="0" max="99" step="0.1" id="ord_fee_pct" class="input text-center"></div>
-              <div class="col-span-2 sm:col-span-3"><label for="ord_status" class="field-label">Trạng thái</label><select id="ord_status" class="input"></select></div>
+              <div class="col-span-2 sm:col-span-1"><label for="ord_status" class="field-label">Trạng thái</label><select id="ord_status" class="input"></select></div>
+              <div class="col-span-2"><label for="ord_staff" class="field-label">Nhân viên phụ trách</label><input id="ord_staff" list="staffList" class="input" maxlength="60"><datalist id="staffList"></datalist></div>
             </div>
           </fieldset>
         </div>
@@ -631,6 +633,7 @@
               <div><label for="ord_ship_fee" class="field-label">Phí ship thu khách (đ)</label><input type="number" min="0" id="ord_ship_fee" class="input bg-white text-right"></div>
               <div><label for="ord_ship_cost" class="field-label">Shop trả ship (đ)</label><input type="number" min="0" id="ord_ship_cost" class="input bg-white text-right"></div>
               <div><label for="ord_paid" class="field-label">Khách đã trả / cọc (đ)</label><input type="number" min="0" id="ord_paid" class="input bg-white text-right font-bold text-sky-700"></div>
+              <div class="col-span-2"><label for="ord_pay_method" class="field-label">Hình thức trả</label><select id="ord_pay_method" class="input bg-white"><option value="">— Chưa trả —</option><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
             </div>
             <div id="ord_totals" class="border-t border-slate-200 pt-2 space-y-1"></div>
           </div>
@@ -658,6 +661,8 @@
           <div><label for="oe_delivery_time" class="field-label">Giờ giao</label><input id="oe_delivery_time" class="input" maxlength="30"></div>
           <div class="col-span-2"><label for="oe_card_message" class="field-label">Lời nhắn thiệp</label><textarea id="oe_card_message" rows="2" class="input" maxlength="300"></textarea></div>
           <div class="col-span-2"><label for="oe_note" class="field-label">Ghi chú nội bộ</label><input id="oe_note" class="input" maxlength="300"></div>
+          <div><label for="oe_staff" class="field-label">Nhân viên phụ trách</label><input id="oe_staff" list="staffList" class="input" maxlength="60"></div>
+          <div><label for="oe_pay_method" class="field-label">Hình thức trả</label><select id="oe_pay_method" class="input"><option value="">— Chưa trả —</option><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
         </div>
         <p class="text-[11px] text-slate-500">Muốn đổi sản phẩm / số lượng: hủy đơn (nguyên liệu tự hoàn kho) rồi tạo đơn mới.</p>
       </div>
@@ -674,7 +679,8 @@
           <div><label for="cash_date" class="field-label">Ngày</label><input type="date" id="cash_date" class="input" required></div>
           <div><label for="cash_category" class="field-label">Danh mục</label><input id="cash_category" list="cashCatList" class="input" maxlength="60" required><datalist id="cashCatList"></datalist></div>
           <div><label for="cash_amount" class="field-label">Số tiền (đ)</label><input type="number" min="0" id="cash_amount" class="input input-strong text-right" required></div>
-          <div class="col-span-2"><label for="cash_note" class="field-label">Nội dung</label><input id="cash_note" class="input" maxlength="200"></div>
+          <div><label for="cash_account" class="field-label">Tiền mặt / ngân hàng</label><select id="cash_account" class="input"><option>Tiền mặt</option><option>Ngân hàng</option></select></div>
+          <div><label for="cash_note" class="field-label">Nội dung</label><input id="cash_note" class="input" maxlength="200"></div>
         </div>
       </div>
       <div class="modal-foot"><button type="button" class="btn-ghost" data-close>Hủy</button><button type="submit" class="btn-primary">Ghi sổ</button></div>
@@ -698,6 +704,20 @@
 
   <!-- Báo cáo in -->
   <div id="printReport" hidden></div>
+
+  <dialog id="payDialog" class="rounded-2xl p-0 w-[min(92vw,420px)] shadow-2xl border border-slate-200" aria-labelledby="payTitle">
+    <form id="payForm" class="p-5 space-y-4" novalidate>
+      <h3 id="payTitle" class="font-black text-sm text-slate-900">Thu tiền</h3>
+      <p id="payMessage" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line"></p>
+      <input type="hidden" id="pay_id">
+      <div><label for="pay_amount" class="field-label">Số tiền vừa nhận (đ)</label><input id="pay_amount" type="number" min="0" step="any" class="input input-strong text-right" required></div>
+      <div><label for="pay_method" class="field-label">Hình thức trả</label><select id="pay_method" class="input"><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn-primary" id="paySubmit">Ghi nhận</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="appDialog" class="rounded-2xl p-0 w-[min(92vw,420px)] shadow-2xl border border-slate-200">
     <form method="dialog" class="p-5 space-y-4">

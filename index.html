@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-NEUjhStVNKTNwBmROXtpV9LH2IuSeTxZ2gVva9UCIMc=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-M9NX9eWlrFtQEP+ES3uR4Uq6XxfszwmMwBWFPnySqyY=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kim Flora · Quản lý cửa hàng hoa</title>
@@ -112,7 +112,8 @@
           <div id="dashStats" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6 items-start">
             <div class="card xl:col-span-2">
-              <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-truck-fast text-pink-600" aria-hidden="true"></i> Đơn cần giao</h3><a href="#orders" class="text-xs font-bold text-emerald-700">Tất cả đơn →</a></div>
+              <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-bell text-pink-600" aria-hidden="true"></i> Việc hôm nay</h3><a href="#orders" class="text-xs font-bold text-emerald-700">Tất cả đơn →</a></div>
+              <div id="dashTabs" class="flex flex-wrap gap-1.5 px-4 pt-3"></div>
               <div id="dashDeliveries" class="divide-y divide-slate-100"></div>
             </div>
             <div class="space-y-4 md:space-y-6">
@@ -770,7 +771,8 @@
               <div><label for="ord_delivery_time" class="field-label">Giờ giao</label><input id="ord_delivery_time" class="input" maxlength="30" placeholder="VD: 9h–10h"></div>
               <div class="col-span-2"><label for="ord_channel" class="field-label">Kênh bán</label><select id="ord_channel" class="input"></select></div>
               <div><label for="ord_fee_pct" class="field-label">Phí kênh (%)</label><input type="number" min="0" max="99" step="0.1" id="ord_fee_pct" class="input text-center"></div>
-              <div class="col-span-2 sm:col-span-3"><label for="ord_status" class="field-label">Trạng thái</label><select id="ord_status" class="input"></select></div>
+              <div class="col-span-2 sm:col-span-1"><label for="ord_status" class="field-label">Trạng thái</label><select id="ord_status" class="input"></select></div>
+              <div class="col-span-2"><label for="ord_staff" class="field-label">Nhân viên phụ trách</label><input id="ord_staff" list="staffList" class="input" maxlength="60"><datalist id="staffList"></datalist></div>
             </div>
           </fieldset>
         </div>
@@ -798,6 +800,7 @@
               <div><label for="ord_ship_fee" class="field-label">Phí ship thu khách (đ)</label><input type="number" min="0" id="ord_ship_fee" class="input bg-white text-right"></div>
               <div><label for="ord_ship_cost" class="field-label">Shop trả ship (đ)</label><input type="number" min="0" id="ord_ship_cost" class="input bg-white text-right"></div>
               <div><label for="ord_paid" class="field-label">Khách đã trả / cọc (đ)</label><input type="number" min="0" id="ord_paid" class="input bg-white text-right font-bold text-sky-700"></div>
+              <div class="col-span-2"><label for="ord_pay_method" class="field-label">Hình thức trả</label><select id="ord_pay_method" class="input bg-white"><option value="">— Chưa trả —</option><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
             </div>
             <div id="ord_totals" class="border-t border-slate-200 pt-2 space-y-1"></div>
           </div>
@@ -825,6 +828,8 @@
           <div><label for="oe_delivery_time" class="field-label">Giờ giao</label><input id="oe_delivery_time" class="input" maxlength="30"></div>
           <div class="col-span-2"><label for="oe_card_message" class="field-label">Lời nhắn thiệp</label><textarea id="oe_card_message" rows="2" class="input" maxlength="300"></textarea></div>
           <div class="col-span-2"><label for="oe_note" class="field-label">Ghi chú nội bộ</label><input id="oe_note" class="input" maxlength="300"></div>
+          <div><label for="oe_staff" class="field-label">Nhân viên phụ trách</label><input id="oe_staff" list="staffList" class="input" maxlength="60"></div>
+          <div><label for="oe_pay_method" class="field-label">Hình thức trả</label><select id="oe_pay_method" class="input"><option value="">— Chưa trả —</option><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
         </div>
         <p class="text-[11px] text-slate-500">Muốn đổi sản phẩm / số lượng: hủy đơn (nguyên liệu tự hoàn kho) rồi tạo đơn mới.</p>
       </div>
@@ -841,7 +846,8 @@
           <div><label for="cash_date" class="field-label">Ngày</label><input type="date" id="cash_date" class="input" required></div>
           <div><label for="cash_category" class="field-label">Danh mục</label><input id="cash_category" list="cashCatList" class="input" maxlength="60" required><datalist id="cashCatList"></datalist></div>
           <div><label for="cash_amount" class="field-label">Số tiền (đ)</label><input type="number" min="0" id="cash_amount" class="input input-strong text-right" required></div>
-          <div class="col-span-2"><label for="cash_note" class="field-label">Nội dung</label><input id="cash_note" class="input" maxlength="200"></div>
+          <div><label for="cash_account" class="field-label">Tiền mặt / ngân hàng</label><select id="cash_account" class="input"><option>Tiền mặt</option><option>Ngân hàng</option></select></div>
+          <div><label for="cash_note" class="field-label">Nội dung</label><input id="cash_note" class="input" maxlength="200"></div>
         </div>
       </div>
       <div class="modal-foot"><button type="button" class="btn-ghost" data-close>Hủy</button><button type="submit" class="btn-primary">Ghi sổ</button></div>
@@ -865,6 +871,20 @@
 
   <!-- Báo cáo in -->
   <div id="printReport" hidden></div>
+
+  <dialog id="payDialog" class="rounded-2xl p-0 w-[min(92vw,420px)] shadow-2xl border border-slate-200" aria-labelledby="payTitle">
+    <form id="payForm" class="p-5 space-y-4" novalidate>
+      <h3 id="payTitle" class="font-black text-sm text-slate-900">Thu tiền</h3>
+      <p id="payMessage" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line"></p>
+      <input type="hidden" id="pay_id">
+      <div><label for="pay_amount" class="field-label">Số tiền vừa nhận (đ)</label><input id="pay_amount" type="number" min="0" step="any" class="input input-strong text-right" required></div>
+      <div><label for="pay_method" class="field-label">Hình thức trả</label><select id="pay_method" class="input"><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-ghost" data-close>Hủy</button>
+        <button type="submit" class="btn-primary" id="paySubmit">Ghi nhận</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="appDialog" class="rounded-2xl p-0 w-[min(92vw,420px)] shadow-2xl border border-slate-200">
     <form method="dialog" class="p-5 space-y-4">
@@ -1305,6 +1325,13 @@ function productCost(p, qty = 1) {
   return cost;
 }
 const orderDebt = (o) => (o.status === "Hủy" ? 0 : Math.max(0, round(o.total - o.paid, 2)));
+/** Nhãn thanh toán tính từ số tiền khách đã trả. */
+function payState(o) {
+  if (o.status === "Hủy") return null;
+  if (orderDebt(o) <= 0) return { label: "Đã thu đủ", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+  if (o.paid > 0) return { label: "Đã cọc", cls: "bg-sky-50 text-sky-700 border-sky-200" };
+  return { label: "Chưa thu", cls: "bg-rose-50 text-rose-700 border-rose-200" };
+}
 const orderRevenue = (o) => o.subtotal - o.discount; // doanh thu hàng (chưa gồm ship)
 const orderFee = (o) => round(orderRevenue(o) * o.fee_pct / 100);
 const orderProfit = (o) => orderRevenue(o) + o.ship_fee - o.cost_total - orderFee(o) - o.ship_cost;
@@ -1326,7 +1353,7 @@ const PAGES = {
   "finance-guide": { title: "Cẩm nang tài chính", icon: "fa-book-open", group: "Tiện ích" },
   settings: { title: "Cài đặt", icon: "fa-gear", group: "Hệ thống", sub: "Thông tin shop, mật khẩu" },
 };
-const ui = { page: "dashboard", invTab: "stock", matCat: "", prodCat: "" };
+const ui = { page: "dashboard", invTab: "stock", matCat: "", prodCat: "", dashTab: "prepare" };
 
 function buildNav() {
   let html = "", lastGroup = null;
@@ -1415,10 +1442,20 @@ RENDER.dashboard = function () {
     statCard("Khách còn nợ", fmtVND(debt), debt > 0 ? "text-sky-700" : "text-slate-400", `${active.filter((o) => orderDebt(o) > 0).length} đơn chưa thu đủ`),
   ].join("");
 
+  const byDue = (a, b) => (a.delivery_date || a.order_date).localeCompare(b.delivery_date || b.order_date);
   const upcoming = active
     .filter((o) => !["Hoàn tất"].includes(o.status) && (o.delivery_date || o.order_date) <= iso(new Date(Date.now() + 2 * 86400000)))
-    .sort((a, b) => (a.delivery_date || a.order_date).localeCompare(b.delivery_date || b.order_date));
-  $("dashDeliveries").innerHTML = upcoming.length ? upcoming.slice(0, 12).map((o) => {
+    .sort(byDue);
+  const tabs = {
+    prepare: { label: "Cần chuẩn bị", list: upcoming, empty: "Không có đơn cần giao trong 2 ngày tới." },
+    todo: { label: "Chưa làm", list: active.filter((o) => ["Mới", "Đã cọc"].includes(o.status)).sort(byDue), empty: "Không có đơn nào chưa làm." },
+    unpaid: { label: "Chưa thu đủ", list: active.filter((o) => orderDebt(o) > 0).sort(byDue), empty: "Không có đơn nào còn nợ." },
+  };
+  if (!tabs[ui.dashTab]) ui.dashTab = "prepare";
+  $("dashTabs").innerHTML = Object.entries(tabs).map(([k, t]) =>
+    `<button type="button" class="chip" data-action="dash-tab" data-tab="${k}" aria-pressed="${ui.dashTab === k}">${esc(t.label)} (${t.list.length})</button>`).join("");
+  const shown = tabs[ui.dashTab].list;
+  $("dashDeliveries").innerHTML = shown.length ? shown.slice(0, 12).map((o) => {
     const d = o.delivery_date || o.order_date;
     const late = d < t;
     return `<div class="list-row">
@@ -1429,11 +1466,12 @@ RENDER.dashboard = function () {
       </div>
       <div class="text-right flex-shrink-0">
         <span class="badge ${late ? "bg-rose-600 text-white border-rose-600" : d === t ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-50 text-slate-600 border-slate-200"}">${late ? "Trễ · " : ""}${esc(fmtDateShort(d))} ${esc(o.delivery_time)}</span>
-        <p class="mt-1"><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span></p>
+        <p class="mt-1"><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span>${payState(o) && payState(o).label !== o.status ? ` <span class="badge ${payState(o).cls}">${esc(payState(o).label)}</span>` : ""}</p>
+        ${ui.dashTab === "unpaid" ? `<p class="text-[11px] font-bold text-sky-700 mt-1">Còn ${fmtVND(orderDebt(o))}</p>` : ""}
         <button type="button" data-action="invoice-open" data-id="${o.id}" class="text-[11px] font-bold text-emerald-700 mt-1">In bill</button>
       </div>
     </div>`;
-  }).join("") : '<p class="list-row text-slate-400">Không có đơn cần giao trong 2 ngày tới.</p>';
+  }).join("") : `<p class="list-row text-slate-400">${esc(tabs[ui.dashTab].empty)}</p>`;
 
   const low = S.materials.filter((x) => x.active && isLow(x));
   $("dashLowStock").innerHTML = low.length ? low.slice(0, 10).map((x) => `
@@ -2053,19 +2091,19 @@ RENDER.orders = function () {
   const rows = (debtOnly || q ? S.orders : inMonth).filter((o) =>
     (!st || (st === "open" ? !["Hoàn tất", "Hủy"].includes(o.status) : o.status === st))
     && (!debtOnly || orderDebt(o) > 0)
-    && (!q || `${o.code} ${o.customer_name} ${o.customer_phone} ${o.receiver_name} ${o.receiver_phone} ${o.address}`.toLowerCase().includes(q)));
+    && (!q || `${o.code} ${o.customer_name} ${o.customer_phone} ${o.receiver_name} ${o.receiver_phone} ${o.address} ${o.staff || ""}`.toLowerCase().includes(q)));
   $("orderTable").innerHTML = rows.length ? rows.map((o) => {
     const debt = orderDebt(o);
     const profit = orderProfit(o);
     const cancelled = o.status === "Hủy";
     return `<tr class="${cancelled ? "opacity-50" : ""}">
-      <td class="font-bold text-indigo-700 whitespace-nowrap">${esc(o.code)}${o.legacy ? '<p class="text-[10px] text-slate-400 font-normal">dữ liệu cũ</p>' : ""}</td>
+      <td class="font-bold text-indigo-700 whitespace-nowrap">${esc(o.code)}${o.legacy ? '<p class="text-[10px] text-slate-400 font-normal">dữ liệu cũ</p>' : ""}${o.staff ? `<p class="text-[10px] text-slate-500 font-normal">NV: ${esc(o.staff)}</p>` : ""}</td>
       <td class="whitespace-nowrap">${esc(fmtDate(o.order_date))}</td>
       <td class="whitespace-nowrap">${o.delivery_date ? esc(fmtDateShort(o.delivery_date)) : "—"}<p class="text-[10px] text-slate-400">${esc(o.delivery_time)}</p></td>
       <td class="max-w-[200px]"><p class="font-bold truncate">${esc(o.customer_name)}</p><p class="text-[11px] text-slate-400 truncate">${esc(o.customer_phone)}${o.receiver_name ? ` → ${esc(o.receiver_name)}` : ""}</p></td>
       <td class="max-w-[240px] text-slate-600"><p class="truncate" title="${esc(o.items.map((i) => `${fmtQty(i.qty)}× ${i.name}`).join(", "))}">${esc(o.items.map((i) => `${fmtQty(i.qty)}× ${i.name}`).join(", ") || "—")}</p></td>
       <td class="num font-black">${fmtVND(o.total)}</td>
-      <td class="num font-bold ${debt > 0 ? "text-sky-700" : "text-slate-300"}">${fmtVND(debt)}</td>
+      <td class="num font-bold ${debt > 0 ? "text-sky-700" : "text-slate-300"}">${fmtVND(debt)}${payState(o) && payState(o).label !== o.status ? `<p class="mt-0.5"><span class="badge ${payState(o).cls}">${esc(payState(o).label)}</span></p>` : ""}${o.pay_method ? `<p class="text-[10px] text-slate-400 font-normal">${esc(o.pay_method)}</p>` : ""}</td>
       <td class="num font-bold ${profit >= 0 ? "text-emerald-700" : "text-rose-600"}">${cancelled ? "—" : fmtVND(profit)}</td>
       <td class="text-center">${cancelled ? `<span class="badge ${statusClass("Hủy")}">Hủy</span>` : `<select data-change="order-status" data-id="${o.id}" aria-label="Trạng thái ${esc(o.code)}" class="text-[11px] font-bold px-2 py-1 rounded-lg border ${statusClass(o.status)}">${ORDER_STATUSES.filter((s) => s !== "Hủy").map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select>`}</td>
       <td class="text-center whitespace-nowrap">
@@ -2106,6 +2144,9 @@ function openOrder(productId) {
   $("customerList").innerHTML = uniq(S.orders.map((o) => o.customer_name)).slice(0, 300).map((n) => `<option value="${esc(n)}">`).join("");
   ["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_time", "card_message", "note"].forEach((k) => { $(`ord_${k}`).value = ""; });
   ["discount", "ship_fee", "ship_cost", "paid"].forEach((k) => { $(`ord_${k}`).value = ""; });
+  $("staffList").innerHTML = uniq(S.orders.map((o) => o.staff).filter(Boolean)).slice(0, 100).map((n) => `<option value="${esc(n)}">`).join("");
+  $("ord_staff").value = "";
+  $("ord_pay_method").value = "";
   $("ord_order_date").value = today();
   $("ord_delivery_date").value = today();
   $("ord_fee_pct").value = 0;
@@ -2189,7 +2230,9 @@ async function submitOrder(e) {
     channel: $("ord_channel").value, fee_pct: num($("ord_fee_pct").value), status: $("ord_status").value,
     discount: num($("ord_discount").value), ship_fee: num($("ord_ship_fee").value), ship_cost: num($("ord_ship_cost").value), paid: num($("ord_paid").value),
     card_message: $("ord_card_message").value.trim(), note: $("ord_note").value.trim(), items,
+    staff: $("ord_staff").value.trim(), pay_method: $("ord_pay_method").value,
   };
+  if (payload.paid > 0 && !payload.pay_method) { $("ord_pay_method").focus(); return toast("Chọn hình thức trả: tiền mặt hay chuyển khoản.", "error"); }
   await withBusy(e.submitter, async () => {
     try {
       const res = await db.rpc("kf_create_order", { p: payload });
@@ -2202,6 +2245,11 @@ async function submitOrder(e) {
 }
 
 async function setOrderStatus(id, status, el) {
+  const cur = orderById(id);
+  if (cur && status === "Đang giao" && orderDebt(cur) > 0) {
+    const go = await ask({ title: `Đơn ${cur.code} chưa thu đủ`, message: `Khách còn phải trả ${fmtVND(orderDebt(cur))}.\nShop thu chuyển khoản trước khi giao hàng. Vẫn chuyển sang "Đang giao"?`, okText: "Vẫn giao" });
+    if (!go) { el.value = cur.status; return; }
+  }
   try {
     await db.update("kf_orders", id, { status, updated_at: new Date().toISOString() });
     const o = orderById(id); if (o) o.status = status;
@@ -2213,15 +2261,28 @@ async function setOrderStatus(id, status, el) {
 async function payOrder(id) {
   const o = orderById(id); if (!o) return;
   const debt = orderDebt(o);
-  const raw = await ask({ title: `Thu tiền đơn ${o.code}`, message: `${o.customer_name}\nCòn phải thu ${fmtVND(debt)}. Số tiền vừa nhận (đ):`, input: true, value: String(debt), okText: "Ghi nhận" });
-  if (raw === null) return;
-  const amount = num(String(raw).replace(/[.\s₫đ]/g, ""));
-  if (amount <= 0 || amount > debt) return toast("Số tiền không hợp lệ.", "error");
-  try {
-    await db.rpc("kf_order_payment", { p_order: o.id, p_amount: amount, p_date: today() });
-    toast(`Đã thu ${fmtVND(amount)} cho đơn ${o.code}.`);
-    await reload("orders", "cash");
-  } catch (err) { showError(err); }
+  $("pay_id").value = o.id;
+  $("payTitle").textContent = `Thu tiền đơn ${o.code}`;
+  $("payMessage").textContent = `${o.customer_name}\nCòn phải thu ${fmtVND(debt)}.`;
+  $("pay_amount").value = String(debt);
+  $("pay_method").value = o.pay_method || "Chuyển khoản";
+  openModal("payDialog");
+  $("pay_amount").select();
+}
+async function savePay(e) {
+  e.preventDefault();
+  const o = orderById($("pay_id").value); if (!o) return;
+  const debt = orderDebt(o);
+  const amount = num($("pay_amount").value);
+  if (amount <= 0 || amount > debt) { $("pay_amount").focus(); return toast("Số tiền không hợp lệ.", "error"); }
+  await withBusy($("paySubmit"), async () => {
+    try {
+      await db.rpc("kf_order_payment", { p_order: o.id, p_amount: amount, p_date: today(), p_method: $("pay_method").value });
+      closeModal("payDialog");
+      toast(`Đã thu ${fmtVND(amount)} (${$("pay_method").value}) cho đơn ${o.code}.`);
+      await reload("orders", "cash");
+    } catch (err) { showError(err); }
+  });
 }
 async function cancelOrder(id) {
   const o = orderById(id); if (!o) return;
@@ -2233,12 +2294,13 @@ function openOrderEdit(id) {
   const o = orderById(id); if (!o) return;
   $("oe_id").value = o.id;
   $("orderEditTitle").textContent = `Sửa thông tin đơn ${o.code}`;
-  ["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_date", "delivery_time", "card_message", "note"].forEach((k) => { $(`oe_${k}`).value = o[k] || ""; });
+  ["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_date", "delivery_time", "card_message", "note", "staff", "pay_method"].forEach((k) => { $(`oe_${k}`).value = o[k] || ""; });
+  $("staffList").innerHTML = uniq(S.orders.map((x) => x.staff).filter(Boolean)).slice(0, 100).map((n) => `<option value="${esc(n)}">`).join("");
   openModal("orderEditDialog");
 }
 async function saveOrderEdit(e) {
   e.preventDefault();
-  const patch = Object.fromEntries(["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_time", "card_message", "note"].map((k) => [k, $(`oe_${k}`).value.trim()]));
+  const patch = Object.fromEntries(["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_time", "card_message", "note", "staff", "pay_method"].map((k) => [k, $(`oe_${k}`).value.trim()]));
   patch.delivery_date = $("oe_delivery_date").value || null;
   patch.updated_at = new Date().toISOString();
   if (!patch.customer_name) return toast("Nhập tên khách hàng.", "error");
@@ -2296,6 +2358,7 @@ function openInvoice(id) {
       ${qr ? `<img src="${esc(qr)}" alt="Mã QR chuyển khoản" width="144" height="144" class="w-36 h-36 mx-auto border border-slate-200 p-1 rounded-xl" referrerpolicy="no-referrer">` : ""}
       <p class="text-[11px]">${esc(st.bankCode)} · <strong>${esc(st.bankAccount)}</strong> · ${esc(st.bankName || st.shopName)}</p>
       <p class="text-[11px]">Nội dung CK: <strong>${esc(transferInfo)}</strong></p>
+      <p class="text-[11px] font-bold text-rose-600">Vui lòng chuyển khoản trước khi giao hàng</p>
     </div>` : ""}
     <div class="text-center pt-3 mt-3 border-t border-dashed border-slate-300 text-[10px] text-slate-500 space-y-0.5">
       <p class="font-semibold text-slate-700">🌸 Cảm ơn quý khách đã tin tưởng ${esc(st.shopName)}! 🌸</p>
@@ -2337,17 +2400,21 @@ RENDER.cash = function () {
   const inMonth = S.cash.filter((c) => c.entry_date.slice(0, 7) === month);
   const thu = inMonth.filter((c) => c.kind === "thu").reduce((s, c) => s + c.amount, 0);
   const chi = inMonth.filter((c) => c.kind === "chi").reduce((s, c) => s + c.amount, 0);
-  const balance = S.cash.filter((c) => c.entry_date <= monthRange(month).to).reduce((s, c) => s + (c.kind === "thu" ? c.amount : -c.amount), 0);
+  const upTo = S.cash.filter((c) => c.entry_date <= monthRange(month).to);
+  const sumOf = (list) => list.reduce((s, c) => s + (c.kind === "thu" ? c.amount : -c.amount), 0);
+  const balance = sumOf(upTo);
+  const cashBal = sumOf(upTo.filter((c) => (c.account || "Tiền mặt") === "Tiền mặt"));
+  const bankBal = sumOf(upTo.filter((c) => c.account === "Ngân hàng"));
   $("cashStats").innerHTML = [
     statCard("Tổng thu", fmtVND(thu), "text-emerald-700"),
     statCard("Tổng chi", fmtVND(chi), "text-rose-600"),
     statCard("Chênh lệch tháng", fmtVND(thu - chi), thu - chi >= 0 ? "text-emerald-700" : "text-rose-600"),
-    statCard("Tồn quỹ cuối tháng", fmtVND(balance), balance >= 0 ? "text-indigo-700" : "text-rose-600", "lũy kế từ khi bắt đầu ghi sổ"),
+    statCard("Tồn quỹ cuối tháng", fmtVND(balance), balance >= 0 ? "text-indigo-700" : "text-rose-600", `Tiền mặt ${fmtVND(cashBal)} · Ngân hàng ${fmtVND(bankBal)}`),
   ].join("");
   const rows = inMonth.filter((c) => !filter || c.kind === filter);
   $("cashTable").innerHTML = rows.length ? rows.map((c) => `<tr>
     <td class="whitespace-nowrap">${esc(fmtDate(c.entry_date))}</td>
-    <td><span class="badge ${c.kind === "thu" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}">${esc(c.category)}</span></td>
+    <td><span class="badge ${c.kind === "thu" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}">${esc(c.category)}</span><p class="text-[10px] text-slate-400 mt-0.5">${esc(c.account || "Tiền mặt")}</p></td>
     <td class="text-slate-700">${esc(c.note)}${c.order_id || c.lot_id ? ' <span class="text-[10px] text-slate-400">(tự động)</span>' : ""}</td>
     <td class="num font-bold ${c.kind === "thu" ? "text-emerald-700" : "text-rose-600"}">${c.kind === "thu" ? "+" : "−"}${fmtVND(c.amount)}</td>
     <td class="text-center">${c.order_id || c.lot_id ? "" : `<button type="button" data-action="cash-delete" data-id="${c.id}" class="btn-icon" aria-label="Xóa khoản này"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>`}</td>
@@ -2369,6 +2436,7 @@ function openCash(kind = "chi") {
   $("cash_date").value = today();
   $("cash_amount").value = "";
   $("cash_note").value = "";
+  $("cash_account").value = "Tiền mặt";
   updateCashCategories();
   $("cash_category").value = kind === "thu" ? "Thu khác" : "Tiền nhà";
   openModal("cashDialog");
@@ -2381,7 +2449,7 @@ function updateCashCategories() {
 }
 async function saveCash(e) {
   e.preventDefault();
-  const row = { kind: $("cash_kind").value, entry_date: $("cash_date").value || today(), category: $("cash_category").value.trim() || "Khác", amount: num($("cash_amount").value), note: $("cash_note").value.trim() };
+  const row = { kind: $("cash_kind").value, entry_date: $("cash_date").value || today(), category: $("cash_category").value.trim() || "Khác", amount: num($("cash_amount").value), note: $("cash_note").value.trim(), account: $("cash_account").value };
   if (row.amount <= 0) { $("cash_amount").focus(); return toast("Số tiền phải lớn hơn 0.", "error"); }
   if (row.kind === "chi" && row.category === "Nhập hàng" && !(await ask({ title: "Chi nhập hàng?", message: "Nên nhập hàng qua phiếu Nhập hàng ở trang Kho để tồn kho và giá vốn được cập nhật. Vẫn ghi khoản chi riêng?", okText: "Vẫn ghi" }))) return;
   await withBusy(e.submitter, async () => {
@@ -3118,6 +3186,7 @@ const ACTIONS = {
   "order-new": (el) => openOrder(el.dataset.product ? Number(el.dataset.product) : null),
   "ord-add": (el) => { $("ord_lines").insertAdjacentHTML("beforeend", ordLineHtml(el.dataset.kind)); updateOrderForm(); $("ord_lines").lastElementChild.querySelector("select,input")?.focus(); },
   "order-pay": (el) => payOrder(el.dataset.id),
+  "dash-tab": (el) => { ui.dashTab = el.dataset.tab; render(); },
   "order-edit": (el) => openOrderEdit(el.dataset.id),
   "order-cancel": (el) => cancelOrder(el.dataset.id),
   "invoice-open": (el) => openInvoice(el.dataset.id),
@@ -3174,6 +3243,7 @@ function bindEvents() {
   $("orderForm").addEventListener("submit", submitOrder);
   $("orderEditForm").addEventListener("submit", saveOrderEdit);
   $("cashForm").addEventListener("submit", saveCash);
+  $("payForm").addEventListener("submit", savePay);
   $("shopForm").addEventListener("submit", saveShop);
   $("passwordForm").addEventListener("submit", submitPassword);
   $("planForm").addEventListener("submit", savePlan);

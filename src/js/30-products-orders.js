@@ -154,19 +154,19 @@ RENDER.orders = function () {
   const rows = (debtOnly || q ? S.orders : inMonth).filter((o) =>
     (!st || (st === "open" ? !["Hoàn tất", "Hủy"].includes(o.status) : o.status === st))
     && (!debtOnly || orderDebt(o) > 0)
-    && (!q || `${o.code} ${o.customer_name} ${o.customer_phone} ${o.receiver_name} ${o.receiver_phone} ${o.address}`.toLowerCase().includes(q)));
+    && (!q || `${o.code} ${o.customer_name} ${o.customer_phone} ${o.receiver_name} ${o.receiver_phone} ${o.address} ${o.staff || ""}`.toLowerCase().includes(q)));
   $("orderTable").innerHTML = rows.length ? rows.map((o) => {
     const debt = orderDebt(o);
     const profit = orderProfit(o);
     const cancelled = o.status === "Hủy";
     return `<tr class="${cancelled ? "opacity-50" : ""}">
-      <td class="font-bold text-indigo-700 whitespace-nowrap">${esc(o.code)}${o.legacy ? '<p class="text-[10px] text-slate-400 font-normal">dữ liệu cũ</p>' : ""}</td>
+      <td class="font-bold text-indigo-700 whitespace-nowrap">${esc(o.code)}${o.legacy ? '<p class="text-[10px] text-slate-400 font-normal">dữ liệu cũ</p>' : ""}${o.staff ? `<p class="text-[10px] text-slate-500 font-normal">NV: ${esc(o.staff)}</p>` : ""}</td>
       <td class="whitespace-nowrap">${esc(fmtDate(o.order_date))}</td>
       <td class="whitespace-nowrap">${o.delivery_date ? esc(fmtDateShort(o.delivery_date)) : "—"}<p class="text-[10px] text-slate-400">${esc(o.delivery_time)}</p></td>
       <td class="max-w-[200px]"><p class="font-bold truncate">${esc(o.customer_name)}</p><p class="text-[11px] text-slate-400 truncate">${esc(o.customer_phone)}${o.receiver_name ? ` → ${esc(o.receiver_name)}` : ""}</p></td>
       <td class="max-w-[240px] text-slate-600"><p class="truncate" title="${esc(o.items.map((i) => `${fmtQty(i.qty)}× ${i.name}`).join(", "))}">${esc(o.items.map((i) => `${fmtQty(i.qty)}× ${i.name}`).join(", ") || "—")}</p></td>
       <td class="num font-black">${fmtVND(o.total)}</td>
-      <td class="num font-bold ${debt > 0 ? "text-sky-700" : "text-slate-300"}">${fmtVND(debt)}</td>
+      <td class="num font-bold ${debt > 0 ? "text-sky-700" : "text-slate-300"}">${fmtVND(debt)}${payState(o) && payState(o).label !== o.status ? `<p class="mt-0.5"><span class="badge ${payState(o).cls}">${esc(payState(o).label)}</span></p>` : ""}${o.pay_method ? `<p class="text-[10px] text-slate-400 font-normal">${esc(o.pay_method)}</p>` : ""}</td>
       <td class="num font-bold ${profit >= 0 ? "text-emerald-700" : "text-rose-600"}">${cancelled ? "—" : fmtVND(profit)}</td>
       <td class="text-center">${cancelled ? `<span class="badge ${statusClass("Hủy")}">Hủy</span>` : `<select data-change="order-status" data-id="${o.id}" aria-label="Trạng thái ${esc(o.code)}" class="text-[11px] font-bold px-2 py-1 rounded-lg border ${statusClass(o.status)}">${ORDER_STATUSES.filter((s) => s !== "Hủy").map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select>`}</td>
       <td class="text-center whitespace-nowrap">
@@ -207,6 +207,9 @@ function openOrder(productId) {
   $("customerList").innerHTML = uniq(S.orders.map((o) => o.customer_name)).slice(0, 300).map((n) => `<option value="${esc(n)}">`).join("");
   ["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_time", "card_message", "note"].forEach((k) => { $(`ord_${k}`).value = ""; });
   ["discount", "ship_fee", "ship_cost", "paid"].forEach((k) => { $(`ord_${k}`).value = ""; });
+  $("staffList").innerHTML = uniq(S.orders.map((o) => o.staff).filter(Boolean)).slice(0, 100).map((n) => `<option value="${esc(n)}">`).join("");
+  $("ord_staff").value = "";
+  $("ord_pay_method").value = "";
   $("ord_order_date").value = today();
   $("ord_delivery_date").value = today();
   $("ord_fee_pct").value = 0;
@@ -290,7 +293,9 @@ async function submitOrder(e) {
     channel: $("ord_channel").value, fee_pct: num($("ord_fee_pct").value), status: $("ord_status").value,
     discount: num($("ord_discount").value), ship_fee: num($("ord_ship_fee").value), ship_cost: num($("ord_ship_cost").value), paid: num($("ord_paid").value),
     card_message: $("ord_card_message").value.trim(), note: $("ord_note").value.trim(), items,
+    staff: $("ord_staff").value.trim(), pay_method: $("ord_pay_method").value,
   };
+  if (payload.paid > 0 && !payload.pay_method) { $("ord_pay_method").focus(); return toast("Chọn hình thức trả: tiền mặt hay chuyển khoản.", "error"); }
   await withBusy(e.submitter, async () => {
     try {
       const res = await db.rpc("kf_create_order", { p: payload });
@@ -303,6 +308,11 @@ async function submitOrder(e) {
 }
 
 async function setOrderStatus(id, status, el) {
+  const cur = orderById(id);
+  if (cur && status === "Đang giao" && orderDebt(cur) > 0) {
+    const go = await ask({ title: `Đơn ${cur.code} chưa thu đủ`, message: `Khách còn phải trả ${fmtVND(orderDebt(cur))}.\nShop thu chuyển khoản trước khi giao hàng. Vẫn chuyển sang "Đang giao"?`, okText: "Vẫn giao" });
+    if (!go) { el.value = cur.status; return; }
+  }
   try {
     await db.update("kf_orders", id, { status, updated_at: new Date().toISOString() });
     const o = orderById(id); if (o) o.status = status;
@@ -314,15 +324,28 @@ async function setOrderStatus(id, status, el) {
 async function payOrder(id) {
   const o = orderById(id); if (!o) return;
   const debt = orderDebt(o);
-  const raw = await ask({ title: `Thu tiền đơn ${o.code}`, message: `${o.customer_name}\nCòn phải thu ${fmtVND(debt)}. Số tiền vừa nhận (đ):`, input: true, value: String(debt), okText: "Ghi nhận" });
-  if (raw === null) return;
-  const amount = num(String(raw).replace(/[.\s₫đ]/g, ""));
-  if (amount <= 0 || amount > debt) return toast("Số tiền không hợp lệ.", "error");
-  try {
-    await db.rpc("kf_order_payment", { p_order: o.id, p_amount: amount, p_date: today() });
-    toast(`Đã thu ${fmtVND(amount)} cho đơn ${o.code}.`);
-    await reload("orders", "cash");
-  } catch (err) { showError(err); }
+  $("pay_id").value = o.id;
+  $("payTitle").textContent = `Thu tiền đơn ${o.code}`;
+  $("payMessage").textContent = `${o.customer_name}\nCòn phải thu ${fmtVND(debt)}.`;
+  $("pay_amount").value = String(debt);
+  $("pay_method").value = o.pay_method || "Chuyển khoản";
+  openModal("payDialog");
+  $("pay_amount").select();
+}
+async function savePay(e) {
+  e.preventDefault();
+  const o = orderById($("pay_id").value); if (!o) return;
+  const debt = orderDebt(o);
+  const amount = num($("pay_amount").value);
+  if (amount <= 0 || amount > debt) { $("pay_amount").focus(); return toast("Số tiền không hợp lệ.", "error"); }
+  await withBusy($("paySubmit"), async () => {
+    try {
+      await db.rpc("kf_order_payment", { p_order: o.id, p_amount: amount, p_date: today(), p_method: $("pay_method").value });
+      closeModal("payDialog");
+      toast(`Đã thu ${fmtVND(amount)} (${$("pay_method").value}) cho đơn ${o.code}.`);
+      await reload("orders", "cash");
+    } catch (err) { showError(err); }
+  });
 }
 async function cancelOrder(id) {
   const o = orderById(id); if (!o) return;
@@ -334,12 +357,13 @@ function openOrderEdit(id) {
   const o = orderById(id); if (!o) return;
   $("oe_id").value = o.id;
   $("orderEditTitle").textContent = `Sửa thông tin đơn ${o.code}`;
-  ["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_date", "delivery_time", "card_message", "note"].forEach((k) => { $(`oe_${k}`).value = o[k] || ""; });
+  ["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_date", "delivery_time", "card_message", "note", "staff", "pay_method"].forEach((k) => { $(`oe_${k}`).value = o[k] || ""; });
+  $("staffList").innerHTML = uniq(S.orders.map((x) => x.staff).filter(Boolean)).slice(0, 100).map((n) => `<option value="${esc(n)}">`).join("");
   openModal("orderEditDialog");
 }
 async function saveOrderEdit(e) {
   e.preventDefault();
-  const patch = Object.fromEntries(["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_time", "card_message", "note"].map((k) => [k, $(`oe_${k}`).value.trim()]));
+  const patch = Object.fromEntries(["customer_name", "customer_phone", "receiver_name", "receiver_phone", "address", "delivery_time", "card_message", "note", "staff", "pay_method"].map((k) => [k, $(`oe_${k}`).value.trim()]));
   patch.delivery_date = $("oe_delivery_date").value || null;
   patch.updated_at = new Date().toISOString();
   if (!patch.customer_name) return toast("Nhập tên khách hàng.", "error");
@@ -397,6 +421,7 @@ function openInvoice(id) {
       ${qr ? `<img src="${esc(qr)}" alt="Mã QR chuyển khoản" width="144" height="144" class="w-36 h-36 mx-auto border border-slate-200 p-1 rounded-xl" referrerpolicy="no-referrer">` : ""}
       <p class="text-[11px]">${esc(st.bankCode)} · <strong>${esc(st.bankAccount)}</strong> · ${esc(st.bankName || st.shopName)}</p>
       <p class="text-[11px]">Nội dung CK: <strong>${esc(transferInfo)}</strong></p>
+      <p class="text-[11px] font-bold text-rose-600">Vui lòng chuyển khoản trước khi giao hàng</p>
     </div>` : ""}
     <div class="text-center pt-3 mt-3 border-t border-dashed border-slate-300 text-[10px] text-slate-500 space-y-0.5">
       <p class="font-semibold text-slate-700">🌸 Cảm ơn quý khách đã tin tưởng ${esc(st.shopName)}! 🌸</p>

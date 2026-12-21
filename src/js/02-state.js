@@ -112,6 +112,13 @@ function productCost(p, qty = 1) {
   return cost;
 }
 const orderDebt = (o) => (o.status === "Hủy" ? 0 : Math.max(0, round(o.total - o.paid, 2)));
+/** Nhãn thanh toán tính từ số tiền khách đã trả. */
+function payState(o) {
+  if (o.status === "Hủy") return null;
+  if (orderDebt(o) <= 0) return { label: "Đã thu đủ", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+  if (o.paid > 0) return { label: "Đã cọc", cls: "bg-sky-50 text-sky-700 border-sky-200" };
+  return { label: "Chưa thu", cls: "bg-rose-50 text-rose-700 border-rose-200" };
+}
 const orderRevenue = (o) => o.subtotal - o.discount; // doanh thu hàng (chưa gồm ship)
 const orderFee = (o) => round(orderRevenue(o) * o.fee_pct / 100);
 const orderProfit = (o) => orderRevenue(o) + o.ship_fee - o.cost_total - orderFee(o) - o.ship_cost;
@@ -133,7 +140,7 @@ const PAGES = {
   "finance-guide": { title: "Cẩm nang tài chính", icon: "fa-book-open", group: "Tiện ích" },
   settings: { title: "Cài đặt", icon: "fa-gear", group: "Hệ thống", sub: "Thông tin shop, mật khẩu" },
 };
-const ui = { page: "dashboard", invTab: "stock", matCat: "", prodCat: "" };
+const ui = { page: "dashboard", invTab: "stock", matCat: "", prodCat: "", dashTab: "prepare" };
 
 function buildNav() {
   let html = "", lastGroup = null;

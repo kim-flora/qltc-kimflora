@@ -46,7 +46,7 @@ RENDER.dashboard = function () {
       </div>
       <div class="text-right flex-shrink-0">
         <span class="badge ${late ? "bg-rose-600 text-white border-rose-600" : d === t ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-50 text-slate-600 border-slate-200"}">${late ? "Trễ · " : ""}${esc(fmtDateShort(d))} ${esc(o.delivery_time)}</span>
-        <p class="mt-1"><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span>${payState(o) ? ` <span class="badge ${payState(o).cls}">${esc(payState(o).label)}</span>` : ""}</p>
+        <p class="mt-1"><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span>${payState(o) && payState(o).label !== o.status ? ` <span class="badge ${payState(o).cls}">${esc(payState(o).label)}</span>` : ""}</p>
         ${ui.dashTab === "unpaid" ? `<p class="text-[11px] font-bold text-sky-700 mt-1">Còn ${fmtVND(orderDebt(o))}</p>` : ""}
         <button type="button" data-action="invoice-open" data-id="${o.id}" class="text-[11px] font-bold text-emerald-700 mt-1">In bill</button>
       </div>

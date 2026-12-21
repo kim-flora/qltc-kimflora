@@ -22,10 +22,20 @@ RENDER.dashboard = function () {
     statCard("Khách còn nợ", fmtVND(debt), debt > 0 ? "text-sky-700" : "text-slate-400", `${active.filter((o) => orderDebt(o) > 0).length} đơn chưa thu đủ`),
   ].join("");
 
+  const byDue = (a, b) => (a.delivery_date || a.order_date).localeCompare(b.delivery_date || b.order_date);
   const upcoming = active
     .filter((o) => !["Hoàn tất"].includes(o.status) && (o.delivery_date || o.order_date) <= iso(new Date(Date.now() + 2 * 86400000)))
-    .sort((a, b) => (a.delivery_date || a.order_date).localeCompare(b.delivery_date || b.order_date));
-  $("dashDeliveries").innerHTML = upcoming.length ? upcoming.slice(0, 12).map((o) => {
+    .sort(byDue);
+  const tabs = {
+    prepare: { label: "Cần chuẩn bị", list: upcoming, empty: "Không có đơn cần giao trong 2 ngày tới." },
+    todo: { label: "Chưa làm", list: active.filter((o) => ["Mới", "Đã cọc"].includes(o.status)).sort(byDue), empty: "Không có đơn nào chưa làm." },
+    unpaid: { label: "Chưa thu đủ", list: active.filter((o) => orderDebt(o) > 0).sort(byDue), empty: "Không có đơn nào còn nợ." },
+  };
+  if (!tabs[ui.dashTab]) ui.dashTab = "prepare";
+  $("dashTabs").innerHTML = Object.entries(tabs).map(([k, t]) =>
+    `<button type="button" class="chip" data-action="dash-tab" data-tab="${k}" aria-pressed="${ui.dashTab === k}">${esc(t.label)} (${t.list.length})</button>`).join("");
+  const shown = tabs[ui.dashTab].list;
+  $("dashDeliveries").innerHTML = shown.length ? shown.slice(0, 12).map((o) => {
     const d = o.delivery_date || o.order_date;
     const late = d < t;
     return `<div class="list-row">
@@ -36,11 +46,12 @@ RENDER.dashboard = function () {
       </div>
       <div class="text-right flex-shrink-0">
         <span class="badge ${late ? "bg-rose-600 text-white border-rose-600" : d === t ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-50 text-slate-600 border-slate-200"}">${late ? "Trễ · " : ""}${esc(fmtDateShort(d))} ${esc(o.delivery_time)}</span>
-        <p class="mt-1"><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span></p>
+        <p class="mt-1"><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span>${payState(o) ? ` <span class="badge ${payState(o).cls}">${esc(payState(o).label)}</span>` : ""}</p>
+        ${ui.dashTab === "unpaid" ? `<p class="text-[11px] font-bold text-sky-700 mt-1">Còn ${fmtVND(orderDebt(o))}</p>` : ""}
         <button type="button" data-action="invoice-open" data-id="${o.id}" class="text-[11px] font-bold text-emerald-700 mt-1">In bill</button>
       </div>
     </div>`;
-  }).join("") : '<p class="list-row text-slate-400">Không có đơn cần giao trong 2 ngày tới.</p>';
+  }).join("") : `<p class="list-row text-slate-400">${esc(tabs[ui.dashTab].empty)}</p>`;
 
   const low = S.materials.filter((x) => x.active && isLow(x));
   $("dashLowStock").innerHTML = low.length ? low.slice(0, 10).map((x) => `

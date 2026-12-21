@@ -156,6 +156,7 @@ const ACTIONS = {
   "order-new": (el) => openOrder(el.dataset.product ? Number(el.dataset.product) : null),
   "ord-add": (el) => { $("ord_lines").insertAdjacentHTML("beforeend", ordLineHtml(el.dataset.kind)); updateOrderForm(); $("ord_lines").lastElementChild.querySelector("select,input")?.focus(); },
   "order-pay": (el) => payOrder(el.dataset.id),
+  "dash-tab": (el) => { ui.dashTab = el.dataset.tab; render(); },
   "order-edit": (el) => openOrderEdit(el.dataset.id),
   "order-cancel": (el) => cancelOrder(el.dataset.id),
   "invoice-open": (el) => openInvoice(el.dataset.id),
@@ -212,6 +213,7 @@ function bindEvents() {
   $("orderForm").addEventListener("submit", submitOrder);
   $("orderEditForm").addEventListener("submit", saveOrderEdit);
   $("cashForm").addEventListener("submit", saveCash);
+  $("payForm").addEventListener("submit", savePay);
   $("shopForm").addEventListener("submit", saveShop);
   $("passwordForm").addEventListener("submit", submitPassword);
   $("planForm").addEventListener("submit", savePlan);

@@ -10,17 +10,21 @@ RENDER.cash = function () {
   const inMonth = S.cash.filter((c) => c.entry_date.slice(0, 7) === month);
   const thu = inMonth.filter((c) => c.kind === "thu").reduce((s, c) => s + c.amount, 0);
   const chi = inMonth.filter((c) => c.kind === "chi").reduce((s, c) => s + c.amount, 0);
-  const balance = S.cash.filter((c) => c.entry_date <= monthRange(month).to).reduce((s, c) => s + (c.kind === "thu" ? c.amount : -c.amount), 0);
+  const upTo = S.cash.filter((c) => c.entry_date <= monthRange(month).to);
+  const sumOf = (list) => list.reduce((s, c) => s + (c.kind === "thu" ? c.amount : -c.amount), 0);
+  const balance = sumOf(upTo);
+  const cashBal = sumOf(upTo.filter((c) => (c.account || "Tiền mặt") === "Tiền mặt"));
+  const bankBal = sumOf(upTo.filter((c) => c.account === "Ngân hàng"));
   $("cashStats").innerHTML = [
     statCard("Tổng thu", fmtVND(thu), "text-emerald-700"),
     statCard("Tổng chi", fmtVND(chi), "text-rose-600"),
     statCard("Chênh lệch tháng", fmtVND(thu - chi), thu - chi >= 0 ? "text-emerald-700" : "text-rose-600"),
-    statCard("Tồn quỹ cuối tháng", fmtVND(balance), balance >= 0 ? "text-indigo-700" : "text-rose-600", "lũy kế từ khi bắt đầu ghi sổ"),
+    statCard("Tồn quỹ cuối tháng", fmtVND(balance), balance >= 0 ? "text-indigo-700" : "text-rose-600", `Tiền mặt ${fmtVND(cashBal)} · Ngân hàng ${fmtVND(bankBal)}`),
   ].join("");
   const rows = inMonth.filter((c) => !filter || c.kind === filter);
   $("cashTable").innerHTML = rows.length ? rows.map((c) => `<tr>
     <td class="whitespace-nowrap">${esc(fmtDate(c.entry_date))}</td>
-    <td><span class="badge ${c.kind === "thu" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}">${esc(c.category)}</span></td>
+    <td><span class="badge ${c.kind === "thu" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}">${esc(c.category)}</span><p class="text-[10px] text-slate-400 mt-0.5">${esc(c.account || "Tiền mặt")}</p></td>
     <td class="text-slate-700">${esc(c.note)}${c.order_id || c.lot_id ? ' <span class="text-[10px] text-slate-400">(tự động)</span>' : ""}</td>
     <td class="num font-bold ${c.kind === "thu" ? "text-emerald-700" : "text-rose-600"}">${c.kind === "thu" ? "+" : "−"}${fmtVND(c.amount)}</td>
     <td class="text-center">${c.order_id || c.lot_id ? "" : `<button type="button" data-action="cash-delete" data-id="${c.id}" class="btn-icon" aria-label="Xóa khoản này"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>`}</td>
@@ -42,6 +46,7 @@ function openCash(kind = "chi") {
   $("cash_date").value = today();
   $("cash_amount").value = "";
   $("cash_note").value = "";
+  $("cash_account").value = "Tiền mặt";
   updateCashCategories();
   $("cash_category").value = kind === "thu" ? "Thu khác" : "Tiền nhà";
   openModal("cashDialog");
@@ -54,7 +59,7 @@ function updateCashCategories() {
 }
 async function saveCash(e) {
   e.preventDefault();
-  const row = { kind: $("cash_kind").value, entry_date: $("cash_date").value || today(), category: $("cash_category").value.trim() || "Khác", amount: num($("cash_amount").value), note: $("cash_note").value.trim() };
+  const row = { kind: $("cash_kind").value, entry_date: $("cash_date").value || today(), category: $("cash_category").value.trim() || "Khác", amount: num($("cash_amount").value), note: $("cash_note").value.trim(), account: $("cash_account").value };
   if (row.amount <= 0) { $("cash_amount").focus(); return toast("Số tiền phải lớn hơn 0.", "error"); }
   if (row.kind === "chi" && row.category === "Nhập hàng" && !(await ask({ title: "Chi nhập hàng?", message: "Nên nhập hàng qua phiếu Nhập hàng ở trang Kho để tồn kho và giá vốn được cập nhật. Vẫn ghi khoản chi riêng?", okText: "Vẫn ghi" }))) return;
   await withBusy(e.submitter, async () => {

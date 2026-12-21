@@ -7,6 +7,7 @@ let lastActivity = Date.now();
 function showLogin(message = "") {
   $("appShell").hidden = true;
   $("loginScreen").hidden = false;
+  showLoginCard("loginForm");
   $$("dialog[open]").forEach((d) => d.close());
   closeInvoice();
   const err = $("loginError");
@@ -60,6 +61,56 @@ async function onLogin(e) {
       }
       err.hidden = false;
       $("loginPassword").select();
+    }
+  });
+}
+
+/* ---------- quên mật khẩu ---------- */
+const RESET = { token: null };
+function showLoginCard(id) {
+  for (const f of ["loginForm", "forgotForm", "resetForm"]) $(f).hidden = f !== id;
+}
+async function onForgot(e) {
+  e.preventDefault();
+  const email = $("forgotEmail").value.trim();
+  const msg = $("forgotMsg");
+  if (!email) return;
+  await withBusy($("forgotSubmit"), async () => {
+    try {
+      await sendResetLink(email);
+      msg.className = "text-xs font-bold text-emerald-700";
+      msg.textContent = "Đã gửi. Mở email, bấm link trong thư (xem cả mục Spam/Quảng cáo).";
+    } catch (ex) {
+      msg.className = "text-xs font-bold text-rose-600";
+      msg.textContent = ex.status === 429 ? "Gửi quá nhiều lần, vui lòng đợi rồi thử lại."
+        : ex instanceof TypeError ? "Không kết nối được máy chủ. Kiểm tra mạng."
+        : "Không gửi được. Kiểm tra lại email chủ shop.";
+    }
+    msg.hidden = false;
+  });
+}
+async function onReset(e) {
+  e.preventDefault();
+  const pw = $("resetPassword").value, pw2 = $("resetPassword2").value;
+  const err = $("resetError");
+  err.hidden = true;
+  if (pw.length < RESET_MIN_LENGTH) { err.textContent = `Mật khẩu mới cần ít nhất ${RESET_MIN_LENGTH} ký tự.`; err.hidden = false; return; }
+  if (pw !== pw2) { err.textContent = "Hai lần nhập không giống nhau."; err.hidden = false; return; }
+  await withBusy($("resetSubmit"), async () => {
+    try {
+      await resetShopPassword(RESET.token, pw);
+      RESET.token = null;
+      $("resetPassword").value = ""; $("resetPassword2").value = "";
+      removeLS(LS.fails);
+      await signIn(pw, false);
+      showLoginCard("loginForm");
+      await enterApp();
+      toast("Đã đặt mật khẩu mới. Các máy khác cần đăng nhập lại.", "success");
+    } catch (ex) {
+      err.textContent = ex.status === 401 ? "Link đã hết hạn. Hãy bấm Quên mật khẩu để gửi link mới."
+        : ex.code === "42501" || ex.status === 403 ? "Email này không có quyền đặt lại mật khẩu."
+        : ex instanceof TypeError ? "Không kết nối được máy chủ. Kiểm tra mạng." : ex.message;
+      err.hidden = false;
     }
   });
 }
@@ -150,6 +201,10 @@ function bindEvents() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("invoiceModal").hidden) closeInvoice(); });
 
   $("loginForm").addEventListener("submit", onLogin);
+  $("forgotForm").addEventListener("submit", onForgot);
+  $("resetForm").addEventListener("submit", onReset);
+  $("forgotOpen").addEventListener("click", () => { $("forgotMsg").hidden = true; showLoginCard("forgotForm"); setTimeout(() => $("forgotEmail").focus(), 50); });
+  $("forgotBack").addEventListener("click", () => showLogin());
   $("materialForm").addEventListener("submit", saveMaterial);
   $("receiveForm").addEventListener("submit", submitReceive);
   $("issueForm").addEventListener("submit", submitIssue);
@@ -230,6 +285,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   initFinanceCalculator();
   initFinanceGuide();
   renderBadges();
+  const reset = takeResetToken();
+  if (reset) {
+    showLogin();
+    if (reset.token) { RESET.token = reset.token; showLoginCard("resetForm"); setTimeout(() => $("resetPassword").focus(), 50); return; }
+    showLoginCard("forgotForm");
+    const msg = $("forgotMsg");
+    msg.className = "text-xs font-bold text-rose-600";
+    msg.textContent = "Link không dùng được hoặc đã hết hạn. Hãy gửi link mới.";
+    msg.hidden = false;
+    return;
+  }
   if (loadSession()) {
     try { await refreshSession(); await enterApp(); return; } catch { clearSession(); }
   }

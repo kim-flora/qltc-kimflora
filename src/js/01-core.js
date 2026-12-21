@@ -193,6 +193,39 @@ async function changePassword(current, next) {
   await authRequest("user", { password: await derivePassword(next) }, Auth.session.access_token);
 }
 
+/* ---------- quên mật khẩu: link gửi về email chủ shop ---------- */
+const RESET_MIN_LENGTH = 8;
+async function sendResetLink(email) {
+  const redirect = `${location.origin}/`;
+  await authRequest(`otp?redirect_to=${encodeURIComponent(redirect)}`, { email, create_user: false });
+}
+// Link trong email mở lại web với #access_token=... (phiên của email chủ shop, chỉ giữ trong bộ nhớ).
+function takeResetToken() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has("access_token") && !h.has("error_description")) return null;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (h.get("error_description")) return { error: h.get("error_description") };
+  return { token: h.get("access_token") };
+}
+async function resetShopPassword(token, next) {
+  const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/kf_reset_shop_password`, {
+    method: "POST",
+    headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_password: await derivePassword(next) }),
+    credentials: "omit",
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(data.message || `Lỗi ${res.status}`), { status: res.status, code: data.code });
+  }
+  // thoát phiên của email chủ shop, phiên này chỉ dùng để đặt lại mật khẩu
+  try {
+    await fetch(`${CONFIG.supabaseUrl}/auth/v1/logout?scope=local`, {
+      method: "POST", headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${token}` }, credentials: "omit",
+    });
+  } catch { /* bỏ qua */ }
+}
+
 async function signOutRemote() {
   if (!Auth.session) return;
   try {

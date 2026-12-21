@@ -1,6 +1,6 @@
 # Kim Flora – Hệ thống quản lý cửa hàng hoa
 
-Website: **https://qltc-kimflora.vercel.app** · mật khẩu mặc định `1306` (đổi trong **Cài đặt → Đổi mật khẩu**, áp dụng cho mọi máy).
+Website: **https://qltc-kimflora.vercel.app** · đổi mật khẩu trong **Cài đặt → Đổi mật khẩu** (áp dụng cho mọi máy).
 
 ## Các trang liên kết với nhau
 
@@ -38,4 +38,3 @@ npm run build   # gộp src/ thành index.html
 | `src/js/99-init.js` | Khởi động, sự kiện |
 | `src/guide.html`, `src/calculator.html` | Cẩm nang, máy tính tài chính |
 
-Quên mật khẩu: đặt lại trong Supabase (SQL) cho tài khoản `kimflora.shop@example.com` – mật khẩu lưu dạng `kf1.` + SHA-256 của `kimflora-erp:v1:<mật khẩu>`.

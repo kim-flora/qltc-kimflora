@@ -38,6 +38,37 @@
       </div>
       <button type="submit" id="loginSubmit" class="btn-primary w-full py-3 text-sm uppercase tracking-wider"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Đăng nhập</button>
       <p id="loginError" class="text-xs font-bold text-rose-600" role="alert" hidden></p>
+      <button type="button" id="forgotOpen" class="text-xs font-bold text-emerald-700">Quên mật khẩu?</button>
+    </form>
+
+    <form id="forgotForm" class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5" hidden>
+      <div>
+        <h2 class="text-lg font-black text-slate-900 tracking-tight">Quên mật khẩu</h2>
+        <p class="text-xs text-slate-500 mt-1">Nhập email chủ shop, link đặt lại mật khẩu sẽ được gửi về email này.</p>
+      </div>
+      <div class="space-y-2 text-left">
+        <label for="forgotEmail" class="field-label">Email</label>
+        <input type="email" id="forgotEmail" autocomplete="email" maxlength="120" class="input py-3" required>
+      </div>
+      <button type="submit" id="forgotSubmit" class="btn-primary w-full py-3 text-sm uppercase tracking-wider"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Gửi link</button>
+      <p id="forgotMsg" class="text-xs font-bold" role="status" hidden></p>
+      <button type="button" id="forgotBack" class="text-xs font-bold text-slate-500">Quay lại đăng nhập</button>
+    </form>
+
+    <form id="resetForm" class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5" hidden>
+      <div>
+        <h2 class="text-lg font-black text-slate-900 tracking-tight">Đặt mật khẩu mới</h2>
+        <p class="text-xs text-slate-500 mt-1">Mật khẩu mới dùng cho mọi máy, ít nhất 8 ký tự.</p>
+      </div>
+      <div class="space-y-2 text-left">
+        <input type="text" name="username" autocomplete="username" value="kimflora" hidden aria-hidden="true">
+        <label for="resetPassword" class="field-label">Mật khẩu mới</label>
+        <input type="password" id="resetPassword" autocomplete="new-password" minlength="8" maxlength="64" class="input text-center text-base font-black tracking-[0.25em] py-3" required>
+        <label for="resetPassword2" class="field-label">Nhập lại mật khẩu mới</label>
+        <input type="password" id="resetPassword2" autocomplete="new-password" minlength="8" maxlength="64" class="input text-center text-base font-black tracking-[0.25em] py-3" required>
+      </div>
+      <button type="submit" id="resetSubmit" class="btn-primary w-full py-3 text-sm uppercase tracking-wider"><i class="fa-solid fa-key" aria-hidden="true"></i> Lưu mật khẩu mới</button>
+      <p id="resetError" class="text-xs font-bold text-rose-600" role="alert" hidden></p>
     </form>
   </div>
 

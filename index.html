@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-rP/FDu2iQK6qsJB9UVPxAmYC4Uzpw+5nOGYabgEKsxQ=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-NEUjhStVNKTNwBmROXtpV9LH2IuSeTxZ2gVva9UCIMc=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kim Flora · Quản lý cửa hàng hoa</title>
@@ -38,6 +38,37 @@
       </div>
       <button type="submit" id="loginSubmit" class="btn-primary w-full py-3 text-sm uppercase tracking-wider"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Đăng nhập</button>
       <p id="loginError" class="text-xs font-bold text-rose-600" role="alert" hidden></p>
+      <button type="button" id="forgotOpen" class="text-xs font-bold text-emerald-700">Quên mật khẩu?</button>
+    </form>
+
+    <form id="forgotForm" class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5" hidden>
+      <div>
+        <h2 class="text-lg font-black text-slate-900 tracking-tight">Quên mật khẩu</h2>
+        <p class="text-xs text-slate-500 mt-1">Nhập email chủ shop, link đặt lại mật khẩu sẽ được gửi về email này.</p>
+      </div>
+      <div class="space-y-2 text-left">
+        <label for="forgotEmail" class="field-label">Email</label>
+        <input type="email" id="forgotEmail" autocomplete="email" maxlength="120" class="input py-3" required>
+      </div>
+      <button type="submit" id="forgotSubmit" class="btn-primary w-full py-3 text-sm uppercase tracking-wider"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Gửi link</button>
+      <p id="forgotMsg" class="text-xs font-bold" role="status" hidden></p>
+      <button type="button" id="forgotBack" class="text-xs font-bold text-slate-500">Quay lại đăng nhập</button>
+    </form>
+
+    <form id="resetForm" class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5" hidden>
+      <div>
+        <h2 class="text-lg font-black text-slate-900 tracking-tight">Đặt mật khẩu mới</h2>
+        <p class="text-xs text-slate-500 mt-1">Mật khẩu mới dùng cho mọi máy, ít nhất 8 ký tự.</p>
+      </div>
+      <div class="space-y-2 text-left">
+        <input type="text" name="username" autocomplete="username" value="kimflora" hidden aria-hidden="true">
+        <label for="resetPassword" class="field-label">Mật khẩu mới</label>
+        <input type="password" id="resetPassword" autocomplete="new-password" minlength="8" maxlength="64" class="input text-center text-base font-black tracking-[0.25em] py-3" required>
+        <label for="resetPassword2" class="field-label">Nhập lại mật khẩu mới</label>
+        <input type="password" id="resetPassword2" autocomplete="new-password" minlength="8" maxlength="64" class="input text-center text-base font-black tracking-[0.25em] py-3" required>
+      </div>
+      <button type="submit" id="resetSubmit" class="btn-primary w-full py-3 text-sm uppercase tracking-wider"><i class="fa-solid fa-key" aria-hidden="true"></i> Lưu mật khẩu mới</button>
+      <p id="resetError" class="text-xs font-bold text-rose-600" role="alert" hidden></p>
     </form>
   </div>
 
@@ -1043,6 +1074,39 @@ async function changePassword(current, next) {
     .catch(() => { throw new Error("Mật khẩu hiện tại không đúng."); });
   await ensureFreshToken();
   await authRequest("user", { password: await derivePassword(next) }, Auth.session.access_token);
+}
+
+/* ---------- quên mật khẩu: link gửi về email chủ shop ---------- */
+const RESET_MIN_LENGTH = 8;
+async function sendResetLink(email) {
+  const redirect = `${location.origin}/`;
+  await authRequest(`otp?redirect_to=${encodeURIComponent(redirect)}`, { email, create_user: false });
+}
+// Link trong email mở lại web với #access_token=... (phiên của email chủ shop, chỉ giữ trong bộ nhớ).
+function takeResetToken() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has("access_token") && !h.has("error_description")) return null;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (h.get("error_description")) return { error: h.get("error_description") };
+  return { token: h.get("access_token") };
+}
+async function resetShopPassword(token, next) {
+  const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/kf_reset_shop_password`, {
+    method: "POST",
+    headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_password: await derivePassword(next) }),
+    credentials: "omit",
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(data.message || `Lỗi ${res.status}`), { status: res.status, code: data.code });
+  }
+  // thoát phiên của email chủ shop, phiên này chỉ dùng để đặt lại mật khẩu
+  try {
+    await fetch(`${CONFIG.supabaseUrl}/auth/v1/logout?scope=local`, {
+      method: "POST", headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${token}` }, credentials: "omit",
+    });
+  } catch { /* bỏ qua */ }
 }
 
 async function signOutRemote() {
@@ -2905,6 +2969,7 @@ let lastActivity = Date.now();
 function showLogin(message = "") {
   $("appShell").hidden = true;
   $("loginScreen").hidden = false;
+  showLoginCard("loginForm");
   $$("dialog[open]").forEach((d) => d.close());
   closeInvoice();
   const err = $("loginError");
@@ -2958,6 +3023,56 @@ async function onLogin(e) {
       }
       err.hidden = false;
       $("loginPassword").select();
+    }
+  });
+}
+
+/* ---------- quên mật khẩu ---------- */
+const RESET = { token: null };
+function showLoginCard(id) {
+  for (const f of ["loginForm", "forgotForm", "resetForm"]) $(f).hidden = f !== id;
+}
+async function onForgot(e) {
+  e.preventDefault();
+  const email = $("forgotEmail").value.trim();
+  const msg = $("forgotMsg");
+  if (!email) return;
+  await withBusy($("forgotSubmit"), async () => {
+    try {
+      await sendResetLink(email);
+      msg.className = "text-xs font-bold text-emerald-700";
+      msg.textContent = "Đã gửi. Mở email, bấm link trong thư (xem cả mục Spam/Quảng cáo).";
+    } catch (ex) {
+      msg.className = "text-xs font-bold text-rose-600";
+      msg.textContent = ex.status === 429 ? "Gửi quá nhiều lần, vui lòng đợi rồi thử lại."
+        : ex instanceof TypeError ? "Không kết nối được máy chủ. Kiểm tra mạng."
+        : "Không gửi được. Kiểm tra lại email chủ shop.";
+    }
+    msg.hidden = false;
+  });
+}
+async function onReset(e) {
+  e.preventDefault();
+  const pw = $("resetPassword").value, pw2 = $("resetPassword2").value;
+  const err = $("resetError");
+  err.hidden = true;
+  if (pw.length < RESET_MIN_LENGTH) { err.textContent = `Mật khẩu mới cần ít nhất ${RESET_MIN_LENGTH} ký tự.`; err.hidden = false; return; }
+  if (pw !== pw2) { err.textContent = "Hai lần nhập không giống nhau."; err.hidden = false; return; }
+  await withBusy($("resetSubmit"), async () => {
+    try {
+      await resetShopPassword(RESET.token, pw);
+      RESET.token = null;
+      $("resetPassword").value = ""; $("resetPassword2").value = "";
+      removeLS(LS.fails);
+      await signIn(pw, false);
+      showLoginCard("loginForm");
+      await enterApp();
+      toast("Đã đặt mật khẩu mới. Các máy khác cần đăng nhập lại.", "success");
+    } catch (ex) {
+      err.textContent = ex.status === 401 ? "Link đã hết hạn. Hãy bấm Quên mật khẩu để gửi link mới."
+        : ex.code === "42501" || ex.status === 403 ? "Email này không có quyền đặt lại mật khẩu."
+        : ex instanceof TypeError ? "Không kết nối được máy chủ. Kiểm tra mạng." : ex.message;
+      err.hidden = false;
     }
   });
 }
@@ -3048,6 +3163,10 @@ function bindEvents() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("invoiceModal").hidden) closeInvoice(); });
 
   $("loginForm").addEventListener("submit", onLogin);
+  $("forgotForm").addEventListener("submit", onForgot);
+  $("resetForm").addEventListener("submit", onReset);
+  $("forgotOpen").addEventListener("click", () => { $("forgotMsg").hidden = true; showLoginCard("forgotForm"); setTimeout(() => $("forgotEmail").focus(), 50); });
+  $("forgotBack").addEventListener("click", () => showLogin());
   $("materialForm").addEventListener("submit", saveMaterial);
   $("receiveForm").addEventListener("submit", submitReceive);
   $("issueForm").addEventListener("submit", submitIssue);
@@ -3128,6 +3247,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   initFinanceCalculator();
   initFinanceGuide();
   renderBadges();
+  const reset = takeResetToken();
+  if (reset) {
+    showLogin();
+    if (reset.token) { RESET.token = reset.token; showLoginCard("resetForm"); setTimeout(() => $("resetPassword").focus(), 50); return; }
+    showLoginCard("forgotForm");
+    const msg = $("forgotMsg");
+    msg.className = "text-xs font-bold text-rose-600";
+    msg.textContent = "Link không dùng được hoặc đã hết hạn. Hãy gửi link mới.";
+    msg.hidden = false;
+    return;
+  }
   if (loadSession()) {
     try { await refreshSession(); await enterApp(); return; } catch { clearSession(); }
   }

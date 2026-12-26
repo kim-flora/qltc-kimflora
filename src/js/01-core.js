@@ -8,7 +8,7 @@ const CONFIG = {
   supabaseKey: "sb_publishable_BBKMayuAM8HNOKQUrEBecw_mY6Tmx3n",
   shopEmail: "kimflora.shop@example.com",
   pwPrefix: "kimflora-erp:v1:",
-  pwMinLength: 4,
+  pwMinLength: 8,
   legacyEndpoint: "https://script.google.com/macros/s/AKfycbwT0bz2AmVyZiNsjeX3nt_Jqy3TQfwSNside84rtW-hQ67__6XjceF-fYAKZOmloJiTdw/exec",
   xlsxUrl: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
   xlsxIntegrity: "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw",

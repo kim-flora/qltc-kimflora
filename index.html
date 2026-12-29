@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-4KuszAUHc0lhZApIJCrzeuRvmFXh8qCoK3y1+XMjhdg=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-ph66NTrO6TztCPrnc4jGar//I38P/yxHzZ6IxrOzgfs=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kim Flora · Quản lý cửa hàng hoa</title>
@@ -2417,7 +2417,7 @@ async function copyInvoice() {
     const s = current();
     const field = (label,k=label,type="text") => `<label>${label}<input class="input" data-key="${k}" type="${type}" ${type==="number"?'min="0" step="any"':""} value="${esc(s[k])}"></label>`;
     const checks = (label,options) => `<div><b>${label}</b><div class="flex flex-wrap gap-2 mt-1">${options.split("|").map(o=>`<label><input type="checkbox" data-key="${label} · ${o}" ${s[label+" · "+o]?"checked":""}> ${o}</label>`).join("")}</div></div>`;
-    const box = (label,body) => `<fieldset style="min-width:0;border:1px solid #adb99c;background:#fbfaf6;border-radius:14px;padding:12px"><legend style="background:#52663e;color:white;border-radius:20px;padding:4px 12px;font:bold 15px Georgia">${label}</legend><div class="grid gap-2">${body}</div></fieldset>`;
+    const box = (label,body) => `<fieldset style="min-width:0;border:1px solid #adb99c;background:#fbfaf6;border-radius:14px;padding:12px"><legend style="background:#52663e;color:white;border-radius:20px;padding:4px 12px;font-size:15px;font-weight:700">${label}</legend><div class="grid gap-2">${body}</div></fieldset>`;
     panel.innerHTML = `<div class="card card-pad space-y-4 text-sm" style="color:#37492b">
       <div class="flex gap-2 flex-wrap items-center">
         <select id="flowerTabs" class="input flex-1" aria-label="Chọn sheet">${sheets.map((x,i)=>`<option ${index===i?"selected":""}>${esc(title(x,i))}</option>`).join("")}</select>
@@ -2425,7 +2425,7 @@ async function copyInvoice() {
         <button class="btn-soft" id="flowerCopy">Nhân bản</button>
         <button class="btn-soft" id="flowerDelete">Xóa sheet</button>
       </div>
-      <div class="flex flex-wrap gap-2 items-center justify-between"><h2 style="font:bold 23px Georgia">Kế hoạch chuẩn bị tạo sản phẩm</h2>${field("Ngày","date","date")}</div>
+      <div class="flex flex-wrap gap-2 items-center justify-between"><h2 class="text-xl font-black">Kế hoạch chuẩn bị tạo sản phẩm</h2>${field("Ngày","date","date")}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:14px">
         <div class="space-y-3">
         ${box("1. Thông tin sản phẩm",field("Tên sản phẩm","name")+field("Loại hoa / nhóm mẫu","category")+'<datalist id="flowerCats">'+uniq([...PRODUCT_CATEGORIES,"Bó hoa","Giỏ hoa","Bình hoa","Kệ hoa"]).map(c=>`<option value="${esc(c)}">`).join("")+'</datalist>'+checks("Mục đích","Mẫu bán sẵn|Đơn khách|Trưng bày|Lên mẫu thử")+field("Dịp")+field("Yêu cầu đặc biệt"))}

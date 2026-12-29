@@ -51,6 +51,7 @@ const S = {
 
 /* ---------- tải dữ liệu ---------- */
 const LOADERS = {
+  purchases: async () => { S.purchases=await loadPurchases().catch(()=>null); },
   settings: async () => { const r = await db.select("kf_settings", "select=data&id=eq.1"); S.settings = { ...DEFAULT_SETTINGS, ...(r[0]?.data || {}) }; },
   materials: async () => { S.materials = (await db.select("kf_materials", "select=*&order=category.asc,name.asc,variant.asc")).map(normMaterial); },
   lots: async () => { S.lots = (await db.select("kf_lots", "select=*&qty_left=gt.0&order=received_on.asc,id.asc")).map(normLot); },
@@ -61,6 +62,7 @@ const LOADERS = {
 };
 async function reload(...keys) {
   const list = keys.length ? keys : Object.keys(LOADERS);
+  if(list.includes("lots") && !list.includes("purchases")) list.push("purchases");
   await Promise.all(list.map((k) => LOADERS[k]()));
   S.loaded = true;
   render();

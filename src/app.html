@@ -148,7 +148,7 @@
               <table class="tbl min-w-[980px]">
                 <thead><tr>
                   <th>Mã</th><th>Nguyên liệu</th><th>Nhóm</th><th>Quy cách</th>
-                  <th class="num">Giá mua</th><th class="num">Giá vốn / đơn vị dùng</th>
+                  <th>Ngày mua gần nhất<br><small>* Theo ngày nhập</small></th><th class="num">Số lượng mua<br><small>Lần gần nhất</small></th><th class="num">Giá mua gần nhất</th><th class="num">Giá vốn / đơn vị dùng</th>
                   <th class="num">Tồn kho</th><th class="num">Giá trị tồn</th><th class="text-center">Thao tác</th>
                 </tr></thead>
                 <tbody id="matTable"></tbody>
@@ -508,7 +508,7 @@
       <div class="modal-head"><h3 id="receiveTitle" class="card-title"><i class="fa-solid fa-truck-ramp-box text-emerald-600" aria-hidden="true"></i> Phiếu nhập hàng</h3><button type="button" class="btn-icon" data-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
       <div class="modal-body">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div><label for="rcv_date" class="field-label">Ngày nhập</label><input type="date" id="rcv_date" class="input" required></div>
+          <div><label for="rcv_purchase" class="field-label">Ngày mua (trống = ngày nhập)</label><input type="date" id="rcv_purchase" class="input"></div><div><label for="rcv_date" class="field-label">Ngày nhập</label><input type="date" id="rcv_date" class="input" required></div>
           <div><label for="rcv_supplier" class="field-label">Nhà cung cấp (nếu khác mặc định)</label><input id="rcv_supplier" list="supplierList" class="input" maxlength="120"></div>
           <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:pt-6"><input type="checkbox" id="rcv_pay" class="accent-emerald-700" checked> Ghi khoản chi vào sổ thu chi</label>
         </div>

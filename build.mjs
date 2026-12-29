@@ -29,11 +29,12 @@ if (inlineScripts.length !== 1) throw new Error(`Cần đúng 1 script nội tuy
 const scriptHash = createHash("sha256").update(inlineScripts[0], "utf8").digest("base64");
 const csp = [
   "default-src 'self'",
-  `script-src 'sha256-${scriptHash}' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/`,
+  `script-src 'sha256-${scriptHash}' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ 'wasm-unsafe-eval'`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
   "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
   "img-src 'self' data: https://img.vietqr.io",
-  "connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com",
+  "connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net/npm/@tesseract.js-data/vie@1.0.0/",
+  "worker-src blob:",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

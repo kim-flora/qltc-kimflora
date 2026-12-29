@@ -90,7 +90,7 @@ RENDER.materials = function () {
       <td><p class="font-bold text-slate-900">${esc(m.name)}</p>${m.variant ? `<p class="text-[11px] text-pink-700 font-semibold">${esc(m.variant)}</p>` : ""}${m.supplier ? `<p class="text-[11px] text-slate-400">${esc(m.supplier)}</p>` : ""}</td>
       <td><span class="badge bg-slate-50 text-slate-600 border-slate-200"><i class="fa-solid ${catIcon(m.category)}" aria-hidden="true"></i>${esc(m.category)}</span></td>
       <td class="whitespace-nowrap">1 ${esc(m.purchase_unit)} = ${fmtQty(m.conversion)} ${esc(m.use_unit)}</td>
-      <td class="num whitespace-nowrap">${fmtVND(m.purchase_price)}<span class="text-slate-400">/${esc(m.purchase_unit)}</span></td>
+      ${purchaseCells(m)}
       <td class="num whitespace-nowrap font-bold text-emerald-700">${fmtVND(unitCostOf(m.id))}<span class="text-slate-400 font-normal">/${esc(m.use_unit)}</span></td>
       <td class="num whitespace-nowrap font-black ${low ? "text-rose-600" : "text-slate-900"}">${fmtQty(s.qty)} ${esc(m.use_unit)}${low ? '<p class="text-[10px] font-bold">Sắp hết</p>' : ""}</td>
       <td class="num">${fmtVND(s.value)}</td>
@@ -99,7 +99,7 @@ RENDER.materials = function () {
         <button type="button" data-action="issue-open" data-id="${m.id}" class="btn-ghost btn-sm" ${s.qty > 0 ? "" : "disabled"}>Xuất</button>
         <button type="button" data-action="material-edit" data-id="${m.id}" class="btn-ghost btn-sm" aria-label="Sửa ${esc(m.name)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
       </td></tr>`;
-  }).join("") : `<tr><td colspan="9"><div class="empty m-2">${S.materials.length ? "Không có nguyên liệu khớp bộ lọc." : "Chưa có nguyên liệu. Bấm <strong>“Thêm nguyên liệu”</strong> để tạo danh mục: hoa tươi, giấy gói, ruy băng, giỏ, kệ…"}</div></td></tr>`;
+  }).join("") : `<tr><td colspan="11"><div class="empty m-2">${S.materials.length ? "Không có nguyên liệu khớp bộ lọc." : "Chưa có nguyên liệu. Bấm <strong>“Thêm nguyên liệu”</strong> để tạo danh mục: hoa tươi, giấy gói, ruy băng, giỏ, kệ…"}</div></td></tr>`;
 };
 
 function fillDatalists() {

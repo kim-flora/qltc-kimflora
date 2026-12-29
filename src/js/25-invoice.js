@@ -102,7 +102,7 @@
     <select class="input" id="billSheet" aria-label="Trang tính" hidden></select>
     <details id="billSource" hidden><summary>Văn bản nhận dạng</summary><pre class="whitespace-pre-wrap text-xs"></pre></details>
     <div role="status" id="billMsg" class="font-semibold text-amber-800"></div></div>
-    <div class="grid sm:grid-cols-2 gap-2"><label>Ngày nhập<input id="billDate" class="input" type="date" value="${today()}" required></label><label>Nhà cung cấp<input class="input" id="billSupplier" list="supplierList"></label></div>
+    <div class="grid sm:grid-cols-2 gap-2"><label>Ngày mua (trống = ngày nhập)<input type="date" class="input" id="billPurchase"></label><label>Ngày nhập<input id="billDate" class="input" type="date" value="${today()}" required></label><label>Nhà cung cấp<input class="input" id="billSupplier" list="supplierList"></label></div>
     <div id="billRows" class="space-y-3"></div>
     <button class="btn-soft" id="billAdd">+ Thêm dòng</button>
     <p class="text-xs">Kiểm tra đủ dòng, đơn vị mua và giá trước khi nhập. Giá mua trong danh mục sẽ cập nhật theo dòng cuối cùng. Nguyên liệu mới dùng quy đổi 1:1.</p>
@@ -199,7 +199,7 @@
   }
 
   async function submit(){
-    if(busy||!total()||!$("billDate").reportValidity())return;
+    if(busy||!total()||!$("billDate").reportValidity()||!validPurchaseDate($("billPurchase"),$("billDate").value))return;
     if(!confirm("Nhập "+$("billTotal").textContent+" và cập nhật giá mua?"+($("billPay").checked?" Sẽ ghi khoản chi.":"")+"\n"+$("billMsg").textContent))return;
     lock(true);
     const supplier=$("billSupplier").value.trim(),created=new Map();
@@ -218,7 +218,7 @@
           if(norm(m.purchase_unit)!==norm(r.unit))throw Error("Khác đơn vị mua. Kiểm tra lại.");
           r.id=String(m.id);
         }
-        await db.rpc("kf_receive",{p_material:+r.id,p_purchase_qty:+r.qty,p_purchase_price:price,p_date:$("billDate").value,p_supplier:supplier,p_note:"Nhập file hóa đơn",p_pay:$("billPay").checked,p_source:"purchase"});
+        await db.rpc("kf_receive",{p_material:+r.id,p_purchase_qty:+r.qty,p_purchase_price:price,p_date:$("billDate").value,p_supplier:supplier,p_note:purchaseNote($("billPurchase").value,"Nhập file hóa đơn"),p_pay:$("billPay").checked,p_source:"purchase"});
         rows.shift();done++;
         if(fingerprint)writeLS(fingerprint,true);
         await db.update("kf_materials",+r.id,{purchase_price:price,updated_at:new Date().toISOString()});

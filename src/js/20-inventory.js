@@ -108,6 +108,7 @@ function rcvLineHtml(mid = "") {
 function openReceive(mid) {
   fillDatalists();
   $("rcv_date").value = today();
+  $("rcv_purchase").value = ""; $("rcv_purchase").removeAttribute("max");
   $("rcv_supplier").value = "";
   $("rcv_note").value = "";
   $("rcv_lines").innerHTML = rcvLineHtml(mid || "");
@@ -135,6 +136,7 @@ function updateReceive(changedSelect) {
 }
 async function submitReceive(e) {
   e.preventDefault();
+  if (!$("rcv_date").reportValidity() || !validPurchaseDate($("rcv_purchase"),$("rcv_date").value)) return;
   const lines = $$("[data-rcv-line]").map((row) => ({
     material: Number(row.querySelector("[data-f=material]").value),
     qty: num(row.querySelector("[data-f=qty]").value),
@@ -149,7 +151,7 @@ async function submitReceive(e) {
       for (const l of lines) {
         await db.rpc("kf_receive", {
           p_material: l.material, p_purchase_qty: l.qty, p_purchase_price: l.price, p_date: $("rcv_date").value || today(),
-          p_supplier: $("rcv_supplier").value.trim(), p_note: $("rcv_note").value.trim(), p_pay: $("rcv_pay").checked, p_source: "purchase",
+          p_supplier: $("rcv_supplier").value.trim(), p_note: purchaseNote($("rcv_purchase").value,$("rcv_note").value.trim()), p_pay: $("rcv_pay").checked, p_source: "purchase",
         });
         done++;
       }

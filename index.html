@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-5c2ED+v4gaIHGJyq/r00fkGOoGvr+PF4AdeLpcxc2sA=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net/npm/@tesseract.js-data/vie@1.0.0/; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-E5OcCJ5a87A/jvV6LrbmL45zDntnTNUjy8hce0U8SQk=' https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://img.vietqr.io; connect-src https://pabilmbxevennxwxpmpy.supabase.co https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net/npm/@tesseract.js-data/vie@1.0.0/; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kim Flora · Quản lý cửa hàng hoa</title>
@@ -2314,7 +2314,7 @@ function kfRefCardObserver() {
     kfRefLockWatcher = new MutationObserver(() => {
       if (!$("appShell").hidden) return;
       if (kfRefObserver) kfRefObserver.disconnect();
-      for (const el of $("[data-kf-ref-id]")) el.replaceChildren();
+      for (const el of Array.from(document.querySelectorAll("[data-kf-ref-id]"))) el.replaceChildren();
       $("kf_ref_panel")?.remove();
     });
     kfRefLockWatcher.observe($("appShell"),{attributes:true,attributeFilter:["hidden"]});
@@ -2336,10 +2336,10 @@ function kfRefCardObserver() {
       })().catch(()=>{});
     }
   },{rootMargin:"0px",threshold:.1});
-  for (const el of $("[data-kf-ref-id]")) kfRefObserver.observe(el);
+  for (const el of Array.from(document.querySelectorAll("[data-kf-ref-id]"))) kfRefObserver.observe(el);
 }
 function kfRefRefreshCard(id) {
-  const el = $("[data-kf-ref-id]").find(e=>e.dataset.kfRefId===String(id));
+  const el = Array.from(document.querySelectorAll("[data-kf-ref-id]")).find(e=>e.dataset.kfRefId===String(id));
   if (el) {
     el.replaceChildren(); el.hidden = false;
     if (kfRefObserver) { kfRefObserver.unobserve(el); kfRefObserver.observe(el); }

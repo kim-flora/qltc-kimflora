@@ -3,6 +3,180 @@
  * ===================================================================== */
 
 /* ---------------- MẪU SẢN PHẨM ---------------- */
+
+/* Ảnh tham chiếu riêng tư; chỉ lưu ảnh đã nén. */
+const KF_REFERENCE_BUCKET = "kf-product-references";
+const KF_REFERENCE_LIMIT = 6;
+const KF_REFERENCE_BYTES = 240000;
+let kfRefObserver = null;
+let kfRefLockWatcher = null;
+const KF_REF_BUSY = new Set();
+function kfRefPath(id, name) {
+  return [String(id), name].map(encodeURIComponent).join("/");
+}
+async function kfRefRequest(path, method = "GET", body, contentType, retry = true) {
+  if ($("appShell").hidden) throw new Error("Cần đăng nhập để xem ảnh.");
+  await ensureFreshToken();
+  const res = await fetch(CONFIG.supabaseUrl + "/storage/v1/" + path, {
+    method, credentials: "omit", cache: "no-store",
+    headers: { apikey: CONFIG.supabaseKey, Authorization: "Bearer " + Auth.session.access_token,
+      ...(contentType ? { "Content-Type": contentType } : {}),
+      ...(method === "POST" && body instanceof Blob ? { "cache-control": "0", "x-upsert": "false" } : {}) },
+    ...(body !== undefined ? { body } : {})
+  });
+  if (res.status === 401 && retry) {
+    await refreshSession();
+    return kfRefRequest(path, method, body, contentType, false);
+  }
+  if (!res.ok) throw new Error("Kho ảnh chưa sẵn sàng (" + res.status + ").");
+  return res;
+}
+async function kfRefList(id) {
+  const r = await kfRefRequest("object/list/" + KF_REFERENCE_BUCKET, "POST",
+    JSON.stringify({ prefix: String(id), limit: 100, offset: 0, sortBy: { column: "created_at", order: "asc" } }), "application/json");
+  const files = await r.json();
+  return files.filter(f => f.id && /^[0-9a-f-]+\.(webp|jpg)$/i.test(f.name));
+}
+function kfReadData(file) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Không đọc được ảnh."));
+    reader.readAsDataURL(file);
+  });
+}
+async function kfCompressReference(file) {
+  if (!file || !(file.type||"").startsWith("image/") || file.size > 30 * 1024 * 1024) throw new Error("Chọn ảnh hợp lệ dưới 30 MB.");
+  const image = new Image();
+  image.src = await kfReadData(file);
+  try { await image.decode(); } catch { throw new Error("Không đọc được định dạng ảnh này. Thử ảnh JPEG hoặc PNG."); }
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error("Ảnh không hợp lệ.");
+  const canvas = document.createElement("canvas");
+  for (const max of [1080, 900, 760, 640, 480]) {
+    const scale = Math.min(1, max / Math.max(image.naturalWidth,image.naturalHeight));
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of [.85,.75,.65,.55]) {
+      let blob = await new Promise(resolve => canvas.toBlob(resolve,"image/webp",quality));
+      if (!blob || blob.type !== "image/webp") blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",quality));
+      if (blob && blob.size <= KF_REFERENCE_BYTES) return blob;
+    }
+  }
+  throw new Error("Không thể nén ảnh xuống dung lượng cho phép.");
+}
+async function kfRefData(id,name) {
+  const r = await kfRefRequest("object/authenticated/" + KF_REFERENCE_BUCKET + "/" + kfRefPath(id,name));
+  const b = await r.blob();
+  if (!["image/webp","image/jpeg"].includes(b.type) || b.size > 1048576) throw new Error("Tệp ảnh không hợp lệ.");
+  return kfReadData(b);
+}
+function kfRefImage(data, alt, style) {
+  const img = document.createElement("img");
+  img.alt = alt; img.src = data; img.style.cssText = style;
+  return img;
+}
+function kfRefCardObserver() {
+  if (!kfRefLockWatcher && "MutationObserver" in window) {
+    kfRefLockWatcher = new MutationObserver(() => {
+      if (!$("appShell").hidden) return;
+      if (kfRefObserver) kfRefObserver.disconnect();
+      for (const el of $("[data-kf-ref-id]")) el.replaceChildren();
+      $("kf_ref_panel")?.remove();
+    });
+    kfRefLockWatcher.observe($("appShell"),{attributes:true,attributeFilter:["hidden"]});
+  }
+  if (kfRefObserver) kfRefObserver.disconnect();
+  if (!("IntersectionObserver" in window)) return;
+  kfRefObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const el = entry.target; kfRefObserver.unobserve(el);
+      const id = el.dataset.kfRefId;
+      (async () => {
+        const files = await kfRefList(id);
+        if (!files.length) return;
+        const data = await kfRefData(id,files[0].name);
+        if (!el.isConnected || $("appShell").hidden || !Auth.session) return;
+        el.replaceChildren(kfRefImage(data,"Ảnh mẫu tham chiếu","width:100%;height:120px;object-fit:contain;border-radius:8px;background:#f8fafc"));
+        el.hidden = false;
+      })().catch(()=>{});
+    }
+  },{rootMargin:"0px",threshold:.1});
+  for (const el of $("[data-kf-ref-id]")) kfRefObserver.observe(el);
+}
+function kfRefRefreshCard(id) {
+  const el = $("[data-kf-ref-id]").find(e=>e.dataset.kfRefId===String(id));
+  if (el) {
+    el.replaceChildren(); el.hidden = false;
+    if (kfRefObserver) { kfRefObserver.unobserve(el); kfRefObserver.observe(el); }
+  }
+}
+function kfReferencePanel(p,copy) {
+  const old = $("kf_ref_panel"); if (old) old.remove();
+  const section = document.createElement("section"); section.id = "kf_ref_panel";
+  section.style.cssText = "padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0";
+  const label = document.createElement("p"); label.className="field-label"; label.textContent="Ảnh mẫu"; section.append(label);
+  const msg = document.createElement("p"); msg.style.cssText="font-size:13px;color:#64748b;margin:6px 0"; msg.setAttribute("role","status"); section.append(msg);
+  $("prod_note").parentElement.before(section);
+  if (!p || copy) { msg.textContent="Lưu mẫu trước, sau đó thêm ảnh."; return; }
+  const id = p.id; const valid = ()=>section.isConnected && String($("prod_id").value)===String(id) && !$("appShell").hidden && !!Auth.session;
+  const input = document.createElement("input");
+  input.type="file"; input.accept="image/*"; input.multiple=true; input.setAttribute("aria-label","Chọn ảnh mẫu");
+  input.style.cssText="max-width:100%;font-size:14px;margin:4px 0";
+  const grid = document.createElement("div");
+  grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px";
+  section.append(input,grid);
+  let files = [];
+  const load = async () => {
+    input.disabled = true; msg.textContent="Đang tải ảnh…"; grid.replaceChildren();
+    try {
+      files = await kfRefList(id);
+      if (!valid()) return;
+      msg.textContent=files.length+" / "+KF_REFERENCE_LIMIT+" ảnh · tự nén tối đa 240 KB/ảnh.";
+      for (const f of files.slice(0,KF_REFERENCE_LIMIT)) {
+        const data = await kfRefData(id,f.name);
+        if (!valid()) return;
+        const wrap = document.createElement("div"); wrap.style.cssText="min-width:0";
+        const img = kfRefImage(data,"Ảnh mẫu "+(grid.children.length+1),"display:block;width:100%;height:130px;object-fit:contain;border-radius:8px;background:#f8fafc;cursor:zoom-in");
+        const view = document.createElement("button"); view.type="button"; view.style.cssText="width:100%;padding:0;background:none;border:0"; view.setAttribute("aria-label","Xem ảnh mẫu lớn");
+        view.append(img); view.onclick=()=>{const big=wrap.style.gridColumn==="1 / -1";wrap.style.gridColumn=big?"":"1 / -1";img.style.height=big?"130px":"auto";img.style.maxHeight=big?"":"70vh";img.style.cursor=big?"zoom-in":"zoom-out";};
+        const remove = document.createElement("button"); remove.type="button"; remove.className="btn-ghost btn-sm"; remove.textContent="Xóa ảnh";
+        remove.onclick=async()=>{if(!valid()||KF_REF_BUSY.has(id))return;if(!(await ask({title:"Xóa ảnh mẫu?",message:"Chỉ xóa ảnh này, không xóa mẫu.",okText:"Xóa",danger:true})))return;try{KF_REF_BUSY.add(id);await kfRefRequest("object/"+KF_REFERENCE_BUCKET,"DELETE",JSON.stringify({prefixes:[String(id)+"/"+f.name]}),"application/json");await load();kfRefRefreshCard(id);}catch(e){showError(e);}finally{KF_REF_BUSY.delete(id);}};
+        wrap.append(view,remove);grid.append(wrap);
+      }
+    } catch(e) { if(valid()) msg.textContent=e.message; }
+    finally { if(valid()) input.disabled=files.length>=KF_REFERENCE_LIMIT; }
+  };
+  input.onchange=async()=>{
+    if(!valid() || KF_REF_BUSY.has(id)) return;
+    const picked=Array.from(input.files||[]); input.value="";
+    if(!picked.length) return;
+    KF_REF_BUSY.add(id);input.disabled=true;
+    let failed="";
+    try {
+      files=await kfRefList(id);
+      const batch=picked.slice(0,Math.max(0,KF_REFERENCE_LIMIT-files.length));
+      for(const file of batch){
+        if(!valid())break;
+        msg.textContent="Đang nén và tải ảnh…";
+        try{
+          const blob=await kfCompressReference(file);
+          if(!valid())break;
+          const name=crypto.randomUUID()+"."+(blob.type==="image/webp"?"webp":"jpg");
+          await kfRefRequest("object/"+KF_REFERENCE_BUCKET+"/"+kfRefPath(id,name),"POST",blob,blob.type);
+        }catch(e){failed=e.message;break;}
+      }
+      if(picked.length>batch.length&&!failed)failed="Mỗi mẫu tối đa 6 ảnh.";
+      if(valid()){await load();kfRefRefreshCard(id);if(failed)toast(failed,"error");}
+    }catch(e){if(valid())showError(e);}
+    finally{KF_REF_BUSY.delete(id);if(valid())input.disabled=files.length>=KF_REFERENCE_LIMIT;}
+  };
+  load();
+}
+
 RENDER.products = function () {
   const cats = uniq([...PRODUCT_CATEGORIES, ...S.products.map((p) => p.category)]).filter((c) => S.products.some((p) => p.category === c));
   $("prodCategory").innerHTML = categoryFilterOptions(cats, ui.prodCat);
@@ -21,6 +195,7 @@ RENDER.products = function () {
         </div>
         <p class="text-lg font-black text-emerald-700 whitespace-nowrap">${fmtVND(p.price)}</p>
       </div>
+      <div data-kf-ref-id="${p.id}" style="min-height:1px" aria-label="Ảnh mẫu"></div>
       <ul class="bg-slate-50 rounded-xl p-2.5 text-xs space-y-1 max-h-40 overflow-y-auto">${p.items.map((it) => {
         const m = materialById(it.material_id);
         const enough = stockOf(it.material_id).qty >= it.qty;
@@ -39,6 +214,7 @@ RENDER.products = function () {
       </div>
     </article>`;
   }).join("") : `<div class="empty md:col-span-2 2xl:col-span-3">${S.products.length ? "Không có mẫu khớp tìm kiếm." : "Chưa có mẫu. Bấm <strong>“Tạo mẫu mới”</strong>: chọn nguyên liệu, hệ thống tự tính giá vốn và gợi ý giá bán."}</div>`;
+  kfRefCardObserver();
 };
 
 function prodLineHtml(it = {}) {
@@ -57,35 +233,52 @@ function readProductForm() {
     size: $("prod_size").value.trim(),
     price: Math.max(0, num($("prod_price").value)),
     labor_cost: Math.max(0, num($("prod_labor").value)),
-    note: $("prod_note").value.trim(),
+    note: readProductNote(),
     items: $$("[data-prod-line]").map((r) => ({ material_id: Number(r.querySelector("[data-f=material]").value), qty: num(r.querySelector("[data-f=qty]").value) }))
       .filter((i) => i.material_id && i.qty > 0),
   };
 }
+
+const KF_PALETTE_HEADER = "BẢNG MÀU (tỷ lệ diện tích dự kiến):";
+function initProductPalette(value) {
+  const note=$("prod_note");
+  let panel=$("prod_palette_panel");
+  if(!panel){
+    panel=document.createElement("section");panel.id="prod_palette_panel";
+    panel.style.cssText="padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0";
+    const label=document.createElement("p");label.className="field-label";label.textContent="Bảng phối màu";
+    const preview=document.createElement("div");preview.id="prod_note_colors";preview.setAttribute("aria-label","Màu, chức năng và tỷ lệ");
+    preview.style.cssText="display:flex;flex-direction:column;gap:7px;margin:8px 0";
+    const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Sửa bảng màu";summary.style.cssText="font-size:13px;color:#475569;cursor:pointer";
+    const input=document.createElement("textarea");input.id="prod_palette";input.className="input";input.rows=6;input.maxLength=1000;input.style.cssText="width:100%;font-size:16px;line-height:1.5;margin-top:8px";input.placeholder="Tên màu #HEX — chức năng 00%";
+    input.setAttribute("aria-label","Nội dung bảng màu");details.append(summary,input);panel.append(label,preview,details);note.parentElement.before(panel);
+    input.addEventListener("input",renderProductNoteColors);note.addEventListener("input",renderProductNoteColors);
+  }
+  const mark=value.indexOf(KF_PALETTE_HEADER);
+  note.value=mark>=0?value.slice(0,mark).trim():value;
+  $("prod_palette").value=mark>=0?value.slice(mark+KF_PALETTE_HEADER.length).trim():"";
+  panel.querySelector("details").open=false;
+  renderProductNoteColors();
+}
+function readProductNote() {
+  const n=$("prod_note").value.trim(), p=$("prod_palette")?.value.trim()||"";
+  return n+(p?"\n"+KF_PALETTE_HEADER+"\n"+p:"");
+}
 function renderProductNoteColors() {
-  const note = $("prod_note");
-  let preview = $("prod_note_colors");
-  if (!preview) {
-    preview = document.createElement("div");
-    preview.id = "prod_note_colors";
-    preview.setAttribute("aria-label", "Bảng màu từ ghi chú");
-    preview.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center";
-    note.before(preview);
-    note.addEventListener("input", renderProductNoteColors);
-  }
-  const colors = [...new Set((note.value.match(/#[0-9a-fA-F]{6}\b/g) || []).map((c) => c.toUpperCase()))];
+  const preview=$("prod_note_colors"); if(!preview)return;
   preview.replaceChildren();
-  preview.hidden = colors.length === 0;
-  for (const color of colors) {
-    const chip = document.createElement("span");
-    chip.style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#334155;white-space:nowrap";
-    const swatch = document.createElement("span");
-    swatch.style.cssText = "display:inline-block;width:20px;height:20px;flex:none;border:1px solid #94a3b8;border-radius:3px";
-    swatch.style.backgroundColor = color;
-    swatch.setAttribute("aria-hidden", "true");
-    chip.append(swatch, document.createTextNode(color));
-    preview.append(chip);
+  const v=$("prod_palette")?.value.trim()||"";
+  const legacy=$("prod_note").value;
+  const lines=v?v.split(/\r?\n/):[...new Set((legacy.match(/#[0-9a-fA-F]{6}\b/g)||[]).map(c=>c.toUpperCase()))];
+  let count=0;
+  for(const line of lines){
+    const m=line.match(/#[0-9a-fA-F]{6}\b/);if(!m)continue;
+    const color=m[0].toUpperCase();
+    const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.4";
+    const swatch=document.createElement("span");swatch.style.cssText="width:24px;height:24px;flex:none;border:1px solid #94a3b8;border-radius:4px";swatch.style.backgroundColor=color;swatch.setAttribute("aria-hidden","true");
+    const text=document.createElement("span");text.textContent=line.trim();row.append(swatch,text);preview.append(row);count++;
   }
+  if(!count){const p=document.createElement("p");p.textContent="Chưa có bảng màu.";p.style.cssText="font-size:13px;color:#64748b";preview.append(p);}
 }
 
 function openProduct(id, copy = false) {
@@ -99,8 +292,8 @@ function openProduct(id, copy = false) {
   $("prod_price").value = p ? p.price : "";
   $("prod_labor").value = p ? p.labor_cost : "";
   $("prod_minutes").value = "";
-  $("prod_note").value = p?.note || "";
-  renderProductNoteColors();
+  initProductPalette(p?.note || "");
+  kfReferencePanel(p, copy);
   $("prod_lines").innerHTML = (p?.items.length ? p.items : [{}]).map(prodLineHtml).join("");
   $("prod_delete_btn").hidden = !(p && !copy);
   updateProductForm();

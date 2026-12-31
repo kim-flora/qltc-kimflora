@@ -83,7 +83,7 @@ function kfRefCardObserver() {
     kfRefLockWatcher = new MutationObserver(() => {
       if (!$("appShell").hidden) return;
       if (kfRefObserver) kfRefObserver.disconnect();
-      for (const el of $("[data-kf-ref-id]")) el.replaceChildren();
+      for (const el of Array.from(document.querySelectorAll("[data-kf-ref-id]"))) el.replaceChildren();
       $("kf_ref_panel")?.remove();
     });
     kfRefLockWatcher.observe($("appShell"),{attributes:true,attributeFilter:["hidden"]});
@@ -105,10 +105,10 @@ function kfRefCardObserver() {
       })().catch(()=>{});
     }
   },{rootMargin:"0px",threshold:.1});
-  for (const el of $("[data-kf-ref-id]")) kfRefObserver.observe(el);
+  for (const el of Array.from(document.querySelectorAll("[data-kf-ref-id]"))) kfRefObserver.observe(el);
 }
 function kfRefRefreshCard(id) {
-  const el = $("[data-kf-ref-id]").find(e=>e.dataset.kfRefId===String(id));
+  const el = Array.from(document.querySelectorAll("[data-kf-ref-id]")).find(e=>e.dataset.kfRefId===String(id));
   if (el) {
     el.replaceChildren(); el.hidden = false;
     if (kfRefObserver) { kfRefObserver.unobserve(el); kfRefObserver.observe(el); }

@@ -62,6 +62,32 @@ function readProductForm() {
       .filter((i) => i.material_id && i.qty > 0),
   };
 }
+function renderProductNoteColors() {
+  const note = $("prod_note");
+  let preview = $("prod_note_colors");
+  if (!preview) {
+    preview = document.createElement("div");
+    preview.id = "prod_note_colors";
+    preview.setAttribute("aria-label", "Bảng màu từ ghi chú");
+    preview.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center";
+    note.before(preview);
+    note.addEventListener("input", renderProductNoteColors);
+  }
+  const colors = [...new Set((note.value.match(/#[0-9a-fA-F]{6}\b/g) || []).map((c) => c.toUpperCase()))];
+  preview.replaceChildren();
+  preview.hidden = colors.length === 0;
+  for (const color of colors) {
+    const chip = document.createElement("span");
+    chip.style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#334155;white-space:nowrap";
+    const swatch = document.createElement("span");
+    swatch.style.cssText = "display:inline-block;width:20px;height:20px;flex:none;border:1px solid #94a3b8;border-radius:3px";
+    swatch.style.backgroundColor = color;
+    swatch.setAttribute("aria-hidden", "true");
+    chip.append(swatch, document.createTextNode(color));
+    preview.append(chip);
+  }
+}
+
 function openProduct(id, copy = false) {
   const p = id ? productById(id) : null;
   $("prod_id").value = p && !copy ? p.id : "";
@@ -74,6 +100,7 @@ function openProduct(id, copy = false) {
   $("prod_labor").value = p ? p.labor_cost : "";
   $("prod_minutes").value = "";
   $("prod_note").value = p?.note || "";
+  renderProductNoteColors();
   $("prod_lines").innerHTML = (p?.items.length ? p.items : [{}]).map(prodLineHtml).join("");
   $("prod_delete_btn").hidden = !(p && !copy);
   updateProductForm();
